@@ -1,0 +1,25 @@
+{
+  "name": "web-development-reddit-clone",
+  "version": "1.0.0",
+  "main": "index.js",
+  "scripts": {
+    "dev": "concurrently \"npm run dev --prefix backend\" \"npm run dev --prefix frontend\"",
+    "dev:frontend": "npm run dev --prefix frontend",
+    "dev:backend": "npm run dev --prefix backend"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/defaulitwo/Web-Development-Reddit-Clone.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/defaulitwo/Web-Development-Reddit-Clone/issues"
+  },
+  "homepage": "https://github.com/defaulitwo/Web-Development-Reddit-Clone#readme",
+  "description": "",
+  "devDependencies": {
+    "concurrently": "^10.0.7"
+  }
+}
