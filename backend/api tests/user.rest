@@ -1,0 +1,29 @@
+### create user
+POST http://localhost:5000/api/users
+Content-Type: application/json
+
+{
+  "username": "JohnDoe",
+  "email": "johndoe@gmail.com",
+  "password": "abc123"
+}
+
+### get user by id
+GET http://localhost:5000/api/users/6b0ca08a0f16ee9ea75eaf1c
+
+### login
+POST http://localhost:5000/api/auth/login
+Content-Type: application/json
+
+{
+  "username": "JohnDoe",
+  "password": "abc123"
+}
+
+### get logged in user
+GET http://localhost:5000/api/users/me
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjZiMGNhMDhhMGYxNmVlOWVhNzVlYWYxYyIsInVzZXJuYW1lIjoiam9obmRvZSIsImVtYWlsIjoiam9obmRvZUBnbWFpbC5jb20iLCJpYXQiOjE3OTU5ODk4MTEsImV4cCI6MTc5NTk5MDcxMX0.JyUMNSJTCh7t3IVIfng_XyNF94OWnIlXA_AlxXcmIdo
+
+### delete user
+DELETE http://localhost:5000/api/users/me
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjZiMGNhMDhhMGYxNmVlOWVhNzVlYWYxYyIsInVzZXJuYW1lIjoiam9obmRvZSIsImVtYWlsIjoiam9obmRvZUBnbWFpbC5jb20iLCJpYXQiOjE3OTU5ODk4MTEsImV4cCI6MTc5NTk5MDcxMX0.JyUMNSJTCh7t3IVIfng_XyNF94OWnIlXA_AlxXcmIdo
