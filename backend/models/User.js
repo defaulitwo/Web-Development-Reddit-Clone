@@ -28,11 +28,6 @@ const userSchema = mongoose.Schema(
             type: String, 
             required: true, 
             select: false,
-        },
-        refreshToken: {
-            type: String,
-            // required: true,
-            select: false
         }
     },
     {
