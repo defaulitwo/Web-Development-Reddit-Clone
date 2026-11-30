@@ -6,6 +6,8 @@ const postSchema = new mongoose.Schema(
         body: { type: String, default: "", maxlength: 40000 },
         author: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
         community: { type: mongoose.Schema.Types.ObjectId, ref: "Community", required: true },
+        upvotes: { type: [mongoose.Schema.Types.ObjectId], default: [], select: false },
+        downvotes: { type: [mongoose.Schema.Types.ObjectId], default: [], select: false },
         score: { type: Number, default: 0 },
         commentCount: { type: Number, default: 0 },
         editedAt: { type: Date, default: null },
