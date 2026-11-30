@@ -2,6 +2,7 @@ import Comment from "../models/Comment.js";
 import Post from "../models/Post.js";
 import { sendResponse } from "../utils/apiResponse.js";
 import { applyVote } from "../utils/voting.js";
+import { paginate } from "../utils/pagination.js";
 
 // POST /api/posts/:postId/comments    body: { body, parent? }
 // parent = id of the comment being replied to (leave out for a top-level comment)
@@ -28,15 +29,23 @@ export async function createComment(req, res) {
 
 // GET /api/posts/:postId/comments?sort=new|top
 export async function getComments(req, res) {
+
+    const filter = {
+        post: req.params.postId
+    };
+
     const sort = req.query.sort === "top"
         ? { score: -1, createdAt: 1 }
         : { createdAt: 1 };
 
-    const comments = await Comment.find({ post: req.params.postId })
-        .sort(sort)
-        .populate("author", "username");
+    const result = await paginate(Comment, filter, req.query, {
+        sort,
+        populate: [
+            { path: "author", select: "username" }
+        ]
+    });
 
-    return sendResponse(res, 200, comments);
+    return sendResponse(res, 200, result);
 }
 
 // GET /api/comments/:id
