@@ -7,14 +7,10 @@ import RefreshToken from "../models/RefreshToken.js"
 const REFRESH_TOKEN_EXPIRY = 7 * 24 * 60 * 60 * 1000
 
 export async function register(req, res) {
-  const username = req.body?.username
-  const email = req.body?.email
-  const password = req.body?.password
+  const username = req.body.username
+  const email = req.body.email
+  const password = req.body.password
   
-  if (username == null || email == null || password == null) {
-    return sendResponse(res, 400)
-  }
-
   try {
     const existingUser = await User.findOne(
       {
@@ -45,13 +41,9 @@ export async function register(req, res) {
 }
 
 export async function login(req, res) {
-  const username = req.body?.username
-  const password = req.body?.password
+  const username = req.body.username
+  const password = req.body.password
   
-  if (username == null || password == null) {
-    return sendResponse(res, 400)
-  }
-
   try
   {
     // need to explicitly select passwordHash because it has select: false in model

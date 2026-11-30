@@ -1,11 +1,11 @@
-### create user
+### register user
 POST http://localhost:5000/api/auth/register
 Content-Type: application/json
 
 {
   "username": "JohnDoe",
   "email": "johndoe@gmail.com",
-  "password": "abc123"
+  "password": "abc1234567"
 }
 
 ### get user by id
@@ -17,7 +17,7 @@ Content-Type: application/json
 
 {
   "username": "JohnDoe",
-  "password": "abc123"
+  "password": "abc1234567"
 }
 
 ### get logged in user
