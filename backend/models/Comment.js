@@ -10,11 +10,14 @@ const commentSchema = new mongoose.Schema(
         score: { type: Number, default: 0 },
         editedAt: { type: Date, default: null },
         deletedBy: { type: String, enum: ["author", "moderator", null], default: null },
+        upvotes: { type: [mongoose.Schema.Types.ObjectId], default: [], select: false },
+        downvotes: { type: [mongoose.Schema.Types.ObjectId], default: [], select: false },
     },
     { timestamps: true }
 );
 
 commentSchema.index({ post: 1, parent: 1 });
 commentSchema.index({ post: 1, createdAt: 1 });
+
 
 export default mongoose.model("Comment", commentSchema);
