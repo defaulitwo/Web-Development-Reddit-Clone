@@ -3,6 +3,7 @@ import cors from "cors";
 import cookieParser from "cookie-parser";
 import userRoutes from "./routes/userRoutes.js";
 import authRoutes from "./routes/authRoutes.js"
+import { errorHandler } from "./middleware/errorHandler.js";
 
 const app = express();
 
@@ -18,6 +19,7 @@ app.use(cors(
 ));
 
 // Routes will be registered here
+
 app.get("/api/health", (req, res) => {
     res.json({ status: "OK" });
 });
@@ -25,5 +27,9 @@ app.get("/api/health", (req, res) => {
 app.use('/api/users', userRoutes)
 
 app.use('/api/auth', authRoutes)
+
+// End routes
+
+app.use(errorHandler)
 
 export default app;
