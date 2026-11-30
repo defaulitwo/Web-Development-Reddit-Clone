@@ -1,10 +1,48 @@
 import { sendResponse } from "../utils/apiResponse.js"
-import { verifyPassword } from "../utils/password.js"
+import { hashPassword, verifyPassword } from "../utils/password.js"
 import { generateAccessToken, generateRefreshToken, hashRefreshToken } from "../utils/tokens.js"
 import User from "../models/User.js"
 import RefreshToken from "../models/RefreshToken.js"
 
 const REFRESH_TOKEN_EXPIRY = 7 * 24 * 60 * 60 * 1000
+
+export async function register(req, res) {
+  const username = req.body?.username
+  const email = req.body?.email
+  const password = req.body?.password
+  
+  if (username == null || email == null || password == null) {
+    return sendResponse(res, 400)
+  }
+
+  try {
+    const existingUser = await User.findOne(
+      {
+        $or: [
+          { username: username },
+          { email: email }
+        ]
+      }
+    )
+
+    if (existingUser) {
+      return sendResponse(res, 409, null, "username or email already exist")
+    }
+
+    const user = await User.create(
+      {
+        username: username,
+        email: email,
+        passwordHash: await hashPassword(password)
+      }
+    )
+
+    return sendResponse(res, 201, serializeUserPublic(user))
+  }
+  catch (error) {
+    return sendResponse(res, 500)
+  }
+}
 
 export async function login(req, res) {
   const username = req.body?.username

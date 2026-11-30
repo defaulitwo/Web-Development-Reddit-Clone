@@ -1,11 +1,8 @@
 import { Router } from "express";
-import { getUserById, createUser, deleteLoggedInUser, getLoggedInUser } from "../controllers/userController.js";
+import { getUserById, deleteLoggedInUser, getLoggedInUser } from "../controllers/userController.js";
 import { authenticateUserRequired } from "../middleware/auth.js";
 
 const router = Router()
-
-// create user endpoint
-router.post('/', createUser)
 
 // fetch logged in user endpoint
 router.get('/me', authenticateUserRequired, getLoggedInUser)

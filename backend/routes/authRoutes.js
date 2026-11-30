@@ -1,7 +1,10 @@
 import { Router } from "express";
-import { login, logout, refreshAccessToken } from "../controllers/authController.js";
+import { login, logout, refreshAccessToken, register } from "../controllers/authController.js";
 
 const router = Router()
+
+// register endpoint
+router.post('/register', register)
 
 // login endpoint
 router.post('/login', login)
