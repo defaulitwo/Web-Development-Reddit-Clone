@@ -122,10 +122,16 @@ export async function refreshAccessToken(req, res) {
 
     const hashedRefreshToken = hashRefreshToken(refreshToken);
 
-    const storedToken = await RefreshToken.findOne({
-      tokenHash: hashedRefreshToken,
-      expiresAt: { $gt: new Date() }
-    });
+    // start transaction
+    const session = await mongoose.startSession()
+
+    const storedToken = await RefreshToken.findOne(
+      {
+        tokenHash: hashedRefreshToken,
+        expiresAt: { $gt: new Date() }
+      },
+      { session: session }
+    );
 
     if (!storedToken)
       return sendResponse(res, 401);
@@ -142,11 +148,14 @@ export async function refreshAccessToken(req, res) {
     await RefreshToken.findByIdAndDelete(storedToken._id);
 
     // create new refresh token
-    await RefreshToken.create({
-      userId: user._id,
-      tokenHash: newHashedToken,
-      expiresAt: new Date(Date.now() + REFRESH_TOKEN_EXPIRY)
-    });
+    await RefreshToken.create(
+      {
+        userId: user._id,
+        tokenHash: newHashedToken,
+        expiresAt: new Date(Date.now() + REFRESH_TOKEN_EXPIRY)
+      },
+      { session: session }
+    );
 
     // tell client to set new refresh token in cookie header
     res.cookie('refreshToken', newRefreshToken, {

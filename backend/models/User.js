@@ -9,7 +9,7 @@ const userSchema = mongoose.Schema(
         username: { 
             type: String, 
             required: [true, 'username is required'], 
-            unique: true,
+            // unique: true,
             trim: true,
             lowercase: true, // ex: username Bob is equivalent to bob
             minlength: [3, 'username can be atleast 3 characters'],
@@ -28,12 +28,31 @@ const userSchema = mongoose.Schema(
             type: String, 
             required: true, 
             select: false,
+        },
+        isDeleted: {
+            type: Boolean,
+            default: false
+        },
+        deletedAt: {
+            type: Date,
+            default: null
         }
     },
     {
         timestamps: true
     }
 );
+
+// enforce unique usernames only on users who are not deleted
+userSchema.index(
+    { username: 1 },
+    {
+      unique: true,
+      partialFilterExpression: {
+        isDeleted: false
+      }
+    }
+  );
 
 const User = mongoose.model('User', userSchema);
 
