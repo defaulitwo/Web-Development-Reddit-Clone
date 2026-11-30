@@ -2,7 +2,7 @@
 // ALWAYS PUT return BEFORE calling sendResponse()
 // ex: return sendResponse(res, 200)
 
-export function sendResponse(res, statusCode, data = null, message = null, errors = null)
+export function sendResponse(res, statusCode, data = null, message = null)
 {
   res.status(statusCode)
   if (message == null)
@@ -26,18 +26,17 @@ export function sendResponse(res, statusCode, data = null, message = null, error
       case 404:
         message = 'requested resource does not exist'
         break
+       case 409:
+        message = 'conflict' 
+        break
       case 500:
         message = 'internal server error'
         break
       default:
         message = 'undefined'
     }
-
-  return res.json( 
-    {
-      message: message, 
-      ...(errors != null && {errors: errors}),
-      ...(data != null && { data: data })
-    } 
-  )
+  if (data == null)
+    return res.json({ 'message': message })
+  else
+    return res.json({ 'message': message, 'data': data })
 }

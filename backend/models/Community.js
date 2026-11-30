@@ -27,14 +27,14 @@ const communitySchema = new mongoose.Schema(
             required: true,
         }, // the user that calss create community is automatically the creator
         
-        moderators: {
+        moderators: [{
             type: mongoose.Schema.Types.ObjectId,
             ref: "User",
-        },
+        },],
         membercount: {
             type: Number,
             default: 1,// the creator
-            min: 0,// cannot be negative if we won't allow admin to leave so we need to set this to 1
+            min: 1,// cannot be negative if we won't allow admin to leave so we need to set this to 1
         },
         icon: {
             type: String,// url for the image

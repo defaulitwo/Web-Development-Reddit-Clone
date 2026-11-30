@@ -9,7 +9,7 @@ router.post("/",authenticateUserRequired,communityController.createCommunity);
 router.get("/me/joined",authenticateUserRequired,communityController.getJoinedCommunities);
 router.patch("/:id",authenticateUserRequired,communityController.updateCommunity);
 router.post("/:id/join",authenticateUserRequired,communityController.joinCommunity);
-router.post("/:id/join",authenticateUserRequired,communityController.leaveCommunity);
+router.delete("/:id/join",authenticateUserRequired,communityController.leaveCommunity);
 router.delete("/:id",authenticateUserRequired,communityController.deleteCommunity);
 
 
