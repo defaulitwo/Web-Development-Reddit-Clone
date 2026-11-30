@@ -5,6 +5,8 @@ import userRoutes from "./routes/userRoutes.js";
 import postRoutes from "./routes/postRoutes.js";
 import commentRoutes from "./routes/commentRoutes.js";
 import authRoutes from "./routes/authRoutes.js"
+import communityRoutes from "./routes/communityRoutes.js"
+import {errorHandler} from "./middleware/errorHandler.js"
 
 const app = express();
 
