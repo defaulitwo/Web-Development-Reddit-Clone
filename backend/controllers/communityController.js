@@ -1,16 +1,17 @@
 import Community from "../models/Community.js";
 import CommunityMember from "../models/CommunityMember.js";
+import { sendResponse } from "../utils/apiResponse.js";
 
 
 export async function createCommunity(req,res) {
     const {name,icon,backgroundbanner,description} = req.body;
     if(!name || !name.trim())
-        return res.status(400).json({message: "name of the community is required"});
+        return sendResponse(res, 400, null, "name of the community is required");
     const trimmedname = name.trim();
     const lowername = trimmedname.toLowerCase();
     const exists = await Community.findOne({lowername});
     if(exists)
-        return res.status(409).json({message: "Community name already exists"});
+        return sendResponse(res, 409, null, "community name already exists");
     
     const community = await Community.create({
         name: trimmedname,
@@ -28,5 +29,5 @@ export async function createCommunity(req,res) {
         community: community._id,
     });
 
-    return res.status(201).json({community,});
+    return sendResponse(res, 201, community)
 }

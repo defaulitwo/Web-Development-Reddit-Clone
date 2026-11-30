@@ -1,6 +1,6 @@
 import User from "../models/User.js"
 import mongoose from "mongoose";
-import { hashPassword, verifyPassword } from "../utils/password.js"
+import { hashPassword } from "../utils/password.js"
 import { sendResponse } from "../utils/apiResponse.js"
 import { serializeUserPublic, serializeUserSelf } from "../utils/userSerializer.js"
 

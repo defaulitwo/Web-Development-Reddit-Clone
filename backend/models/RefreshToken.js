@@ -1,6 +1,8 @@
 import mongoose from "mongoose";
 const { Schema, model } = mongoose
 
+// each refresh token corresponds to a session
+
 const refreshTokenSchema = new Schema({
   userId: {
     type: Schema.Types.ObjectId,
