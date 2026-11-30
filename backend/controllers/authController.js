@@ -146,14 +146,17 @@ export async function refreshAccessToken(req, res) {
     const newRefreshToken = generateRefreshToken(user);
     const newHashedToken = hashRefreshToken(newRefreshToken);
 
+    // invalidate old refresh token
     await RefreshToken.findByIdAndDelete(storedToken._id);
 
+    // create new refresh token
     await RefreshToken.create({
       userId: user._id,
       tokenHash: newHashedToken,
       expiresAt: new Date(Date.now() + REFRESH_TOKEN_EXPIRY)
     });
 
+    // tell client to set new refresh token in cookie header
     res.cookie('refreshToken', newRefreshToken, {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
