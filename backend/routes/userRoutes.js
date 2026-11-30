@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { getUserById, createUser, deleteLoggedInUser, getLoggedInUser } from "../controllers/userController.js";
-import { authenticateToken } from "../middleware/auth.js";
+import { authenticateUserRequired } from "../middleware/auth.js";
 
 const router = Router()
 
@@ -8,10 +8,10 @@ const router = Router()
 router.post('/', createUser)
 
 // fetch logged in user endpoint
-router.get('/me', authenticateToken, getLoggedInUser)
+router.get('/me', authenticateUserRequired, getLoggedInUser)
 
 // delete logged in user endpoint
-router.delete('/me', authenticateToken, deleteLoggedInUser)
+router.delete('/me', authenticateUserRequired, deleteLoggedInUser)
 
 // update logged in user endpoint
 // TODO
