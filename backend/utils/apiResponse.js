@@ -35,9 +35,11 @@ export function sendResponse(res, statusCode, data = null, message = null, error
       default:
         message = 'undefined'
     }
-  return {
-    message: message,
-    ...(errors != null && errors),
-    ...(data != null && data)
-  } 
+  return res.status(statusCode).json(
+    {
+      message: message,
+      ...(errors != null && errors),
+      ...(data != null && data)
+      }
+  )
 }
