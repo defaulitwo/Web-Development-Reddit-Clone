@@ -2,7 +2,7 @@
 // ALWAYS PUT return BEFORE calling sendResponse()
 // ex: return sendResponse(res, 200)
 
-export function sendResponse(res, statusCode, data = null, message = null)
+export function sendResponse(res, statusCode, data = null, message = null, errors = null)
 {
   res.status(statusCode)
   if (message == null)
@@ -35,8 +35,11 @@ export function sendResponse(res, statusCode, data = null, message = null)
       default:
         message = 'undefined'
     }
-  if (data == null)
-    return res.json({ 'message': message })
-  else
-    return res.json({ 'message': message, 'data': data })
+  return res.status(statusCode).json(
+    {
+      message: message,
+      ...(errors != null && errors),
+      ...(data != null && data)
+      }
+  )
 }

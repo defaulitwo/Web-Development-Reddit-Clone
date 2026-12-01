@@ -3,6 +3,8 @@ import { hashPassword, verifyPassword } from "../utils/password.js"
 import { generateAccessToken, generateRefreshToken, hashRefreshToken } from "../utils/tokens.js"
 import User from "../models/User.js"
 import RefreshToken from "../models/RefreshToken.js"
+import { serializeUserPublic } from "../utils/userSerializer.js"
+import mongoose from "mongoose"
 
 const REFRESH_TOKEN_EXPIRY = 7 * 24 * 60 * 60 * 1000
 
@@ -122,10 +124,14 @@ export async function refreshAccessToken(req, res) {
 
     const hashedRefreshToken = hashRefreshToken(refreshToken);
 
-    const storedToken = await RefreshToken.findOne({
-      tokenHash: hashedRefreshToken,
-      expiresAt: { $gt: new Date() }
-    });
+    // start transaction
+
+    const storedToken = await RefreshToken.findOne(
+      {
+        tokenHash: hashedRefreshToken,
+        expiresAt: { $gt: new Date() }
+      },
+    );
 
     if (!storedToken)
       return sendResponse(res, 401);
@@ -142,11 +148,13 @@ export async function refreshAccessToken(req, res) {
     await RefreshToken.findByIdAndDelete(storedToken._id);
 
     // create new refresh token
-    await RefreshToken.create({
-      userId: user._id,
-      tokenHash: newHashedToken,
-      expiresAt: new Date(Date.now() + REFRESH_TOKEN_EXPIRY)
-    });
+    await RefreshToken.create(
+      {
+        userId: user._id,
+        tokenHash: newHashedToken,
+        expiresAt: new Date(Date.now() + REFRESH_TOKEN_EXPIRY)
+      },
+    );
 
     // tell client to set new refresh token in cookie header
     res.cookie('refreshToken', newRefreshToken, {
