@@ -3,6 +3,8 @@ import cors from "cors";
 import cookieParser from "cookie-parser";
 import userRoutes from "./routes/userRoutes.js";
 import authRoutes from "./routes/authRoutes.js"
+import communityRoutes from "./routes/communityRoutes.js"
+import {errorHandler} from "./middleware/errorHandler.js"
 
 const app = express();
 
