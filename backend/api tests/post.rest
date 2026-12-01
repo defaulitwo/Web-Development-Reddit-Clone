@@ -1,0 +1,69 @@
+### 1. Login User1 
+POST http://localhost:5000/api/auth/login
+Content-Type: application/json
+
+{
+    "username": "JohnDoe1",
+    "password": "abc1234567"
+}
+
+### 2. Create Post
+POST http://localhost:5000/api/posts
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjZiMGVhOGY3OWE5OTZiMjUzYjBmZTNjYyIsInVzZXJuYW1lIjoiam9obmRvZTEiLCJpYXQiOjE3OTYxMjM2ODIsImV4cCI6MTc5NjEyNDU4Mn0.Rq5MY61qqPri512rbhnAyGu8xvTiRSevbu-WxqZk1_I
+Content-Type: application/json
+
+{
+    "title": "WrestleMania 42 Predictions",
+    "body": "Who do you think will main event this year?",
+    "community": "6b0ead7f9a996b253b0fe3d8"
+}
+
+### 3. Get Feed Posts (All Posts, sorted by new with pagination)
+GET http://localhost:5000/api/posts?sort=new&page=1&limit=10
+
+### 4. Get Posts of One Community (sorted by top)
+GET http://localhost:5000/api/posts?community=6b0ead7f9a996b253b0fe3d8&sort=top&page=1&limit=10
+
+### 5.Get Post by ID
+GET http://localhost:5000/api/posts/6b0eada09a996b253b0fe3da
+
+### 6. Update Post
+PATCH http://localhost:5000/api/posts/6b0eada09a996b253b0fe3da
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjZiMGVhOGY3OWE5OTZiMjUzYjBmZTNjYyIsInVzZXJuYW1lIjoiam9obmRvZTEiLCJpYXQiOjE3OTYxMjM2ODIsImV4cCI6MTc5NjEyNDU4Mn0.Rq5MY61qqPri512rbhnAyGu8xvTiRSevbu-WxqZk1_I
+Content-Type: application/json
+
+{
+    "title": "WrestleMania 42 Predictions (Updated)",
+    "body": "Updated post body text!"
+}
+
+### 7. Upvote Post (value: 1)
+PUT http://localhost:5000/api/posts/6b0eada09a996b253b0fe3da/vote
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjZiMGVhOGY3OWE5OTZiMjUzYjBmZTNjYyIsInVzZXJuYW1lIjoiam9obmRvZTEiLCJpYXQiOjE3OTYxMjM2ODIsImV4cCI6MTc5NjEyNDU4Mn0.Rq5MY61qqPri512rbhnAyGu8xvTiRSevbu-WxqZk1_I
+Content-Type: application/json
+
+{
+    "value": 1
+}
+
+### 8. Switch Vote to Downvote (value: -1)
+PUT http://localhost:5000/api/posts/6b0eada09a996b253b0fe3da/vote
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjZiMGVhOGY3OWE5OTZiMjUzYjBmZTNjYyIsInVzZXJuYW1lIjoiam9obmRvZTEiLCJpYXQiOjE3OTYxMjM2ODIsImV4cCI6MTc5NjEyNDU4Mn0.Rq5MY61qqPri512rbhnAyGu8xvTiRSevbu-WxqZk1_I
+Content-Type: application/json
+
+{
+    "value": -1
+}
+
+### 9. Remove Vote(value:0)
+PUT http://localhost:5000/api/posts/6b0eada09a996b253b0fe3da/vote
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjZiMGVhOGY3OWE5OTZiMjUzYjBmZTNjYyIsInVzZXJuYW1lIjoiam9obmRvZTEiLCJpYXQiOjE3OTYxMjM2ODIsImV4cCI6MTc5NjEyNDU4Mn0.Rq5MY61qqPri512rbhnAyGu8xvTiRSevbu-WxqZk1_I
+Content-Type: application/json
+
+{
+    "value": 0
+}
+
+### 10. Delete Post (Author only - run AFTER testing comment.rest!)
+DELETE http://localhost:5000/api/posts/PASTE_POST_ID_HERE
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjZiMGVhOGY3OWE5OTZiMjUzYjBmZTNjYyIsInVzZXJuYW1lIjoiam9obmRvZTEiLCJpYXQiOjE3OTYxMjM2ODIsImV4cCI6MTc5NjEyNDU4Mn0.Rq5MY61qqPri512rbhnAyGu8xvTiRSevbu-WxqZk1_I

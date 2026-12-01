@@ -1,0 +1,93 @@
+### 1. Register User1
+POST http://localhost:5000/api/auth/register
+Content-Type: application/json
+
+{
+    "username": "JohnDoe1",
+    "email": "johndoe1@gmail.com",
+    "password": "abc1234567"
+}
+
+### 2. Login User1 
+POST http://localhost:5000/api/auth/login
+Content-Type: application/json
+
+{
+    "username": "JohnDoe1",
+    "password": "abc1234567"
+}
+
+### 3. create community
+POST http://localhost:5000/api/communities
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjZiMGVhOGY3OWE5OTZiMjUzYjBmZTNjYyIsInVzZXJuYW1lIjoiam9obmRvZTEiLCJpYXQiOjE3OTYxMjI5NTgsImV4cCI6MTc5NjEyMzg1OH0.aUguBQNPyPeZzytSt510dxRES2vPS76Ug4mN8LI4-ds
+Content-Type: application/json
+
+{
+    "name": "wwe",
+    "description": "WWE community",
+    "icon": "",
+    "backgroundbanner": ""
+}
+
+### 4. get creator joined communities
+GET http://localhost:5000/api/communities/me/joined
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjZiMGVhOGY3OWE5OTZiMjUzYjBmZTNjYyIsInVzZXJuYW1lIjoiam9obmRvZTEiLCJpYXQiOjE3OTYxMjI5NTgsImV4cCI6MTc5NjEyMzg1OH0.aUguBQNPyPeZzytSt510dxRES2vPS76Ug4mN8LI4-ds
+
+### 5. Update Community
+PATCH http://localhost:5000/api/communities/wwe
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjZiMGVhOGY3OWE5OTZiMjUzYjBmZTNjYyIsInVzZXJuYW1lIjoiam9obmRvZTEiLCJpYXQiOjE3OTYxMjI5NTgsImV4cCI6MTc5NjEyMzg1OH0.aUguBQNPyPeZzytSt510dxRES2vPS76Ug4mN8LI4-ds
+Content-Type: application/json
+
+{
+    "description": "Updated WWE community description"
+}
+
+### 6. Register User2
+POST http://localhost:5000/api/auth/register
+Content-Type: application/json
+
+{
+    "username": "JohnDoe2",
+    "email": "JohnDoe2@gmail.com",
+    "password": "abc1234567"
+}
+
+### 7. Login User2 
+POST http://localhost:5000/api/auth/login
+Content-Type: application/json
+
+{
+    "username": "JohnDoe2",
+    "password": "abc1234567"
+}
+
+### 8. User2 Joins Community
+POST http://localhost:5000/api/communities/wwe/join
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjZiMGVhOWQ3OWE5OTZiMjUzYjBmZTNkMSIsInVzZXJuYW1lIjoiam9obmRvZTIiLCJpYXQiOjE3OTYxMjMxMTMsImV4cCI6MTc5NjEyNDAxM30.kUI2dgYhTypLkVZhnfVJTL8QNlF9S2CyLnYjZxja30Q
+### 9. Get User2 Joined Communities
+GET http://localhost:5000/api/communities/me/joined
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjZiMGVhOWQ3OWE5OTZiMjUzYjBmZTNkMSIsInVzZXJuYW1lIjoiam9obmRvZTIiLCJpYXQiOjE3OTYxMjMxMTMsImV4cCI6MTc5NjEyNDAxM30.kUI2dgYhTypLkVZhnfVJTL8QNlF9S2CyLnYjZxja30Q
+
+### 10. User2 Leaves Community
+DELETE http://localhost:5000/api/communities/wwe/join
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjZiMGVhOWQ3OWE5OTZiMjUzYjBmZTNkMSIsInVzZXJuYW1lIjoiam9obmRvZTIiLCJpYXQiOjE3OTYxMjMxMTMsImV4cCI6MTc5NjEyNDAxM30.kUI2dgYhTypLkVZhnfVJTL8QNlF9S2CyLnYjZxja30Q
+
+### 12. creator leaves
+DELETE http://localhost:5000/api/communities/wwe/join
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjZiMGVhOGY3OWE5OTZiMjUzYjBmZTNjYyIsInVzZXJuYW1lIjoiam9obmRvZTEiLCJpYXQiOjE3OTYxMjI5NTgsImV4cCI6MTc5NjEyMzg1OH0.aUguBQNPyPeZzytSt510dxRES2vPS76Ug4mN8LI4-ds
+
+### 11. Creator Deletes Community
+DELETE http://localhost:5000/api/communities/wwe
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjZiMGVhOGY3OWE5OTZiMjUzYjBmZTNjYyIsInVzZXJuYW1lIjoiam9obmRvZTEiLCJpYXQiOjE3OTYxMjI5NTgsImV4cCI6MTc5NjEyMzg1OH0.aUguBQNPyPeZzytSt510dxRES2vPS76Ug4mN8LI4-ds
+
+### creates another community
+POST http://localhost:5000/api/communities
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjZiMGVhOGY3OWE5OTZiMjUzYjBmZTNjYyIsInVzZXJuYW1lIjoiam9obmRvZTEiLCJpYXQiOjE3OTYxMjQwMTIsImV4cCI6MTc5NjEyNDkxMn0.UZyPLMfXI_ycGI83oO5bAWrDoPTIWH6yL4mlWGd84Js
+Content-Type: application/json
+
+{
+    "name": "Mma",
+    "description": "mma community",
+    "icon": "",
+    "backgroundbanner": ""
+}

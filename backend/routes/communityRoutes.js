@@ -1,16 +1,16 @@
 import express from "express";
-import * as communityController from "../controllers/communityController.js";
+import {createCommunity,getJoinedCommunities,updateCommunity,joinCommunity,leaveCommunity,deleteCommunity} from "../controllers/communityController.js";
 import { authenticateUserRequired, authenticateUserOptional } from "../middleware/auth.js";
 
 const router = express.Router();
 
 // create community
-router.post("/",authenticateUserRequired,communityController.createCommunity);
-router.get("/me/joined",authenticateUserRequired,communityController.getJoinedCommunities);
-router.patch("/:id",authenticateUserRequired,communityController.updateCommunity);
-router.post("/:id/join",authenticateUserRequired,communityController.joinCommunity);
-router.delete("/:id/join",authenticateUserRequired,communityController.leaveCommunity);
-router.delete("/:id",authenticateUserRequired,communityController.deleteCommunity);
+router.post("/",authenticateUserRequired,createCommunity);
+router.get("/me/joined",authenticateUserRequired,getJoinedCommunities);
+router.patch("/:name",authenticateUserRequired,updateCommunity);
+router.post("/:name/join",authenticateUserRequired,joinCommunity);
+router.delete("/:name/join",authenticateUserRequired,leaveCommunity);
+router.delete("/:name",authenticateUserRequired,deleteCommunity);
 
 
 

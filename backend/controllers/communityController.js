@@ -15,9 +15,7 @@ function getUserId(req) {
 }
 
 export async function createCommunity(req,res) {
-    if (req.user == null) {
-        return sendResponse(res, 401, null, "Login is required");
-    }
+
     const {name,icon,backgroundbanner,description} = req.body;
     if(typeof name !== "string" || !name.trim())
         return sendResponse(res, 400, null, "name of the community is required");
@@ -58,16 +56,13 @@ export async function getJoinedCommunities(req,res) {
 }
 
 export async function updateCommunity(req, res) {
-    const id = req.params.id;
     const { name, icon, backgroundbanner, description } = req.body;
+    const lowername = req.params.name?.trim().toLowerCase();
 
-    if (!getUserId(req))
-        return sendResponse(res, 401, null, "Login is required");
+    if (!lowername)
+        return sendResponse(res, 400, null, "community name is required");
 
-    if (!validCommunityId(id))
-        return sendResponse(res, 400, null, "invalid community id");
-
-    const community = await Community.findById(id);
+    const community = await Community.findOne({ lowername });
 
     if (!community)
         return sendResponse(res, 404, null, "community not found");
@@ -111,14 +106,12 @@ export async function updateCommunity(req, res) {
 
 
 export async function deleteCommunity(req, res) {
-    const id = req.params.id;
-    if (!getUserId(req))
-        return sendResponse(res, 401, null, "login is required");
+    const lowername = req.params.name?.trim().toLowerCase();
 
-    if (!validCommunityId(id))
-        return sendResponse(res, 400, null, "invalid community id");
+    if (!lowername)
+        return sendResponse(res, 400, null, "community name is required");
 
-    const community = await Community.findById(id);
+    const community = await Community.findOne({ lowername });
 
     if (!community)
         return sendResponse(res, 404, null, "community not found");
@@ -134,19 +127,16 @@ export async function deleteCommunity(req, res) {
         _id: community._id,
     });
 
-    return sendResponse(res, 200, { communityId: id }, "community deleted successfully");
+    return sendResponse(res, 200, { name: community.name }, "community deleted successfully");
 }
 
 export async function joinCommunity(req, res) {
-    const id = req.params.id;
+    const lowername = req.params.name?.trim().toLowerCase();
 
-    if (!getUserId(req))
-        return sendResponse(res, 401, null, "login is required");
+    if (!lowername)
+        return sendResponse(res, 400, null, "community name is required");
 
-    if (!validCommunityId(id))
-        return sendResponse(res, 400, null, "invalid community id");
-
-    const community = await Community.findById(id);
+    const community = await Community.findOne({ lowername });
 
     if (!community)
         return sendResponse(res, 404, null, "community not found");
@@ -168,7 +158,7 @@ export async function joinCommunity(req, res) {
     const updatedCommunity = await Community.findByIdAndUpdate(
         community._id,
         { $inc: { membercount: 1 } },
-        { new: true }
+        {returnDocument: 'after'}
     );
 
     return sendResponse(res,200,updatedCommunity,"you joined the community successfully");
@@ -176,15 +166,12 @@ export async function joinCommunity(req, res) {
 
 
 export async function leaveCommunity(req, res) {
-    const id = req.params.id;
+    const lowername = req.params.name?.trim().toLowerCase();
 
-    if (!getUserId(req))
-        return sendResponse(res, 401, null, "login is required");
+    if (!lowername)
+        return sendResponse(res, 400, null, "community name is required");
 
-    if (!validCommunityId(id))
-        return sendResponse(res, 400, null, "invalid community id");
-
-    const community = await Community.findById(id);
+    const community = await Community.findOne({ lowername });
 
     if (!community)
         return sendResponse(res, 404, null, "community not found");
@@ -206,7 +193,7 @@ export async function leaveCommunity(req, res) {
             membercount: { $gt: 1 },
         },
         { $inc: { membercount: -1 } },
-        { new: true }
+        {returnDocument: 'after'}
     );
 
     return sendResponse(res,200,updatedCommunity,"you left the community successfully");
