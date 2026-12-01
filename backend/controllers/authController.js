@@ -3,6 +3,8 @@ import { hashPassword, verifyPassword } from "../utils/password.js"
 import { generateAccessToken, generateRefreshToken, hashRefreshToken } from "../utils/tokens.js"
 import User from "../models/User.js"
 import RefreshToken from "../models/RefreshToken.js"
+import { serializeUserPublic } from "../utils/userSerializer.js"
+import mongoose from "mongoose"
 
 const REFRESH_TOKEN_EXPIRY = 7 * 24 * 60 * 60 * 1000
 
@@ -123,14 +125,12 @@ export async function refreshAccessToken(req, res) {
     const hashedRefreshToken = hashRefreshToken(refreshToken);
 
     // start transaction
-    const session = await mongoose.startSession()
 
     const storedToken = await RefreshToken.findOne(
       {
         tokenHash: hashedRefreshToken,
         expiresAt: { $gt: new Date() }
       },
-      { session: session }
     );
 
     if (!storedToken)
@@ -154,7 +154,6 @@ export async function refreshAccessToken(req, res) {
         tokenHash: newHashedToken,
         expiresAt: new Date(Date.now() + REFRESH_TOKEN_EXPIRY)
       },
-      { session: session }
     );
 
     // tell client to set new refresh token in cookie header
