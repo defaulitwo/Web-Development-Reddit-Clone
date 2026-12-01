@@ -19,7 +19,7 @@ export async function getUserById(req, res) {
     return sendResponse(res, 200, serializeUserPublic(user))
   }
   catch (error) {
-    return sendResponse(res, 500, null)
+    return sendResponse(res, 500)
   }
 }
 
@@ -45,7 +45,6 @@ export async function deleteLoggedInUser(req, res) {
         $set: { isDeleted: true, deletedAt: new Date() },
         $unset: { email: 1, username: 1, passwordHash: 1 }
       },
-      { session: session }
     )
 
     if(!deletedUser)
@@ -54,7 +53,6 @@ export async function deleteLoggedInUser(req, res) {
     // invalidate all refresh tokens (sessions)
     await RefreshToken.deleteMany(
       { userId: deletedUser._id  },
-      { session: session }
     )
 
     return sendResponse(res, 200)
