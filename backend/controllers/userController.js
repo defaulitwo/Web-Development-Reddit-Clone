@@ -39,9 +39,6 @@ export async function getLoggedInUser(req, res) {
 
 export async function deleteLoggedInUser(req, res) {
   try {
-    // start transaction
-    const session = await mongoose.startSession()
-
     // set user to deleted in database, remove fields
     const deletedUser = await User.findByIdAndUpdate(req.user.id,
       {
