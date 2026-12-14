@@ -4,6 +4,7 @@ import cookieParser from "cookie-parser";
 import userRoutes from "./routes/userRoutes.js";
 import authRoutes from "./routes/authRoutes.js"
 import communityRoutes from "./routes/communityRoutes.js"
+import profileRoutes from "./routes/profileRoutes.js"
 import {errorHandler} from "./middleware/errorHandler.js"
 import postRoutes from "./routes/postRoutes.js";
 import commentRoutes from "./routes/commentRoutes.js";
@@ -31,6 +32,8 @@ app.use('/api/users', userRoutes)
 app.use('/api/auth', authRoutes)
 
 app.use("/api/communities", communityRoutes);
+
+app.use("/api/profile", profileRoutes);
 
 app.use("/api/posts", postRoutes);
 

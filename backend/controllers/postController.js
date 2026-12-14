@@ -47,6 +47,7 @@ export async function getPostById(req, res) {
 export async function updatePost(req, res) {
     const post = await Post.findById(req.params.id);
     if (!post) return sendResponse(res, 404);
+    if (post.deletedBy) return sendResponse(res, 400, null, "post was deleted");
     if (post.author.toString() !== req.user.id) return sendResponse(res, 403);
 
     if (req.body.title !== undefined) post.title = req.body.title;
@@ -61,10 +62,20 @@ export async function updatePost(req, res) {
 export async function deletePost(req, res) {
     const post = await Post.findById(req.params.id);
     if (!post) return sendResponse(res, 404);
-    if (post.author.toString() !== req.user.id) return sendResponse(res, 403);
+    if (post.deletedBy) return sendResponse(res, 400, null, "post already deleted");
+    
+    const community = await Community.findById(post.community);
+    if (!community) return sendResponse(res, 404);
+    const isAuthor = post.author.toString() === req.user.id;
 
-    await post.deleteOne();
-    await Comment.deleteMany({ post: post._id });
+    const isModerator = community.moderators.some( id => id.toString() === req.user.id);
+
+   if (!isAuthor && !isModerator)
+    return sendResponse(res, 403);
+
+    post.body = "[deleted]";
+   post.deletedBy = isAuthor ? "author" : "moderator";
+    await post.save();
 
     return sendResponse(res, 200);
 }
@@ -74,9 +85,10 @@ export async function votePost(req, res) {
     const value = req.body.value;
     if (![1, -1, 0].includes(value))
         return sendResponse(res, 400, null, "value must be 1, -1 or 0");
+    const target = await Post.findById(req.params.id, { deletedBy: 1 });
+    if (!target) return sendResponse(res, 404);
+    if (target.deletedBy) return sendResponse(res, 400, null, "post was deleted");
 
-    const post = await applyVote(Post, req.params.id, req.user.id, value);
-    if (!post) return sendResponse(res, 404);
-
+    const post = await applyVote(Post, "Post", req.params.id, req.user.id, value);
     return sendResponse(res, 200, { score: post.score, value });
 }

@@ -5,13 +5,14 @@ import { applyVote } from "../utils/voting.js";
 import { paginate } from "../utils/pagination.js";
 
 // POST /api/posts/:postId/comments    body: { body, parent? }
-// parent = id of the comment being replied to (leave out for a top-level comment)
+// parent = id of the comment being replied to
 export async function createComment(req, res) {
     const { postId } = req.params;
     const { body, parent } = req.body;
 
-    if (!(await Post.exists({ _id: postId })))
-        return sendResponse(res, 404, null, "post does not exist");
+    if (!(await Post.exists({ _id: postId, deletedBy: null })))
+        return sendResponse(res, 404, null, "post does not exist or was deleted");
+
 
     if (parent && !(await Comment.exists({ _id: parent, post: postId })))
         return sendResponse(res, 400, null, "parent comment is not in this post");
@@ -60,6 +61,9 @@ export async function getCommentById(req, res) {
 export async function updateComment(req, res) {
     const comment = await Comment.findById(req.params.id);
     if (!comment) return sendResponse(res, 404);
+    const post = await Post.findById(comment.post);
+    if (!post) return sendResponse(res, 404, null, "post not found");
+    if (post.deletedBy) return sendResponse(res, 400, null, "post was deleted")
     if (comment.author.toString() !== req.user.id) return sendResponse(res, 403);
     if (comment.deletedBy) return sendResponse(res, 400, null, "comment was deleted");
 
@@ -76,6 +80,8 @@ export async function deleteComment(req, res) {
     const comment = await Comment.findById(req.params.id);
     if (!comment) return sendResponse(res, 404);
     if (comment.author.toString() !== req.user.id) return sendResponse(res, 403);
+    
+    if (comment.deletedBy) return sendResponse(res, 400, null, "comment already deleted");
 
     comment.body = "[deleted]";
     comment.deletedBy = "author";
@@ -90,8 +96,15 @@ export async function voteComment(req, res) {
     if (![1, -1, 0].includes(value))
         return sendResponse(res, 400, null, "value must be 1, -1 or 0");
 
-    const comment = await applyVote(Comment, req.params.id, req.user.id, value);
-    if (!comment) return sendResponse(res, 404);
+    const comment = await Comment.findById(req.params.id);
+     if (!comment) return sendResponse(res, 404, null, "comment not found");
+     if (comment.deletedBy) return sendResponse(res,400,null,"cannot vote on a deleted comment");  // Prevent voting on deleted comments
+    
+     const post = await Post.findById(comment.post);
+     if (!post || post.deletedBy) return sendResponse(res,400,null,"cannot vote on a comment under a deleted post"); // Prevent voting on comments under deleted posts
+   
+    const result = await applyVote(Comment,"Comment",req.params.id,req.user.id,value);
+    if (!result) return sendResponse(res, 404, null, "comment not found");
 
-    return sendResponse(res, 200, { score: comment.score, value });
+    return sendResponse(res, 200, { score: result.score,value: req.body.value });
 }
