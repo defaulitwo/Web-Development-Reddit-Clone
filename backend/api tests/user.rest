@@ -9,7 +9,7 @@ Content-Type: application/json
 }
 
 ### get user by id
-GET http://localhost:5000/api/users/6b0e0f6ad98909458959c709
+GET http://localhost:5000/api/users/6b0ec1e7174e4125f49a80c4
 
 ### login
 POST http://localhost:5000/api/auth/login
@@ -22,11 +22,11 @@ Content-Type: application/json
 
 ### get logged in user
 GET http://localhost:5000/api/users/me
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjZiMGNhMDhhMGYxNmVlOWVhNzVlYWYxYyIsInVzZXJuYW1lIjoiam9obmRvZSIsImlhdCI6MTc5NjA1MjM0OSwiZXhwIjoxNzk2MDUzMjQ5fQ.gsRzZI2ORNKMTvDSS0pTZUu8Tw88qZS2H-MQa0z6ggM
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjZiMGVjMWU3MTc0ZTQxMjVmNDlhODBjNCIsInVzZXJuYW1lIjoiam9obmRvZSIsImlhdCI6MTc5NjEyOTI5NywiZXhwIjoxNzk2MTMwMTk3fQ._GySkxm5VdPGaKCFX1UTaDEqKrD15VBru2N5cDyKiCc
 
 ### delete user
 DELETE http://localhost:5000/api/users/me
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjZiMGNhMDhhMGYxNmVlOWVhNzVlYWYxYyIsInVzZXJuYW1lIjoiam9obmRvZSIsImVtYWlsIjoiam9obmRvZUBnbWFpbC5jb20iLCJpYXQiOjE3OTU5ODk4MTEsImV4cCI6MTc5NTk5MDcxMX0.JyUMNSJTCh7t3IVIfng_XyNF94OWnIlXA_AlxXcmIdo
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjZiMGVjMWU3MTc0ZTQxMjVmNDlhODBjNCIsInVzZXJuYW1lIjoiam9obmRvZSIsImlhdCI6MTc5NjEyOTI5NywiZXhwIjoxNzk2MTMwMTk3fQ._GySkxm5VdPGaKCFX1UTaDEqKrD15VBru2N5cDyKiCc
 
 ### refresh access token
 POST http://localhost:5000/api/auth/refresh

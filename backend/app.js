@@ -5,6 +5,8 @@ import userRoutes from "./routes/userRoutes.js";
 import authRoutes from "./routes/authRoutes.js"
 import communityRoutes from "./routes/communityRoutes.js"
 import {errorHandler} from "./middleware/errorHandler.js"
+import postRoutes from "./routes/postRoutes.js";
+import commentRoutes from "./routes/commentRoutes.js";
 
 const app = express();
 
@@ -30,6 +32,9 @@ app.use('/api/auth', authRoutes)
 
 app.use("/api/communities", communityRoutes);
 
+app.use("/api/posts", postRoutes);
+
+app.use("/api/comments", commentRoutes);
 // End routes
 
 app.use(errorHandler)

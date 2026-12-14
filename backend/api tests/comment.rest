@@ -70,4 +70,4 @@ Content-Type: application/json
 
 ### 10. Soft-Delete Comment (sets body to "[deleted]" so nested replies stay intact)
 DELETE http://localhost:5000/api/comments/6b0eaf9e9a996b253b0fe3dd
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjZiMGVhOGY3OWE5OTZiMjUzYjBmZTNjYyIsInVzZXJuYW1lIjoiam9obmRvZTEiLCJpYXQiOjE3OTYxMjQ0NDQsImV4cCI6MTc5NjEyNTM0NH0.R_RpSUcv9s9rR96UMcwI7c8hQ71KEfkdMGJfNx6bYP4
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjZiMGVhOGY3OWE5OTZiMjUzYjBmZTNjYyIsInVzZXJuYW1lIjoiam9obmRvZTEiLCJpYXQiOjE3OTYxMjQ0NDQsImV4cCI6MTc5NjEyNTM0NH0.R_RpSUcv9s9rR96UMcwI7c8hQ71KEfkdMGJfNx6bYP4.

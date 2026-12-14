@@ -55,7 +55,7 @@ const communitySchema = new mongoose.Schema(
 
 );
 
-communitySchema.index({lowername: 1});//index for searching on lowername in ascending order
+// communitySchema.index({lowername: 1});//index for searching on lowername in ascending order
 // if (unique: true) creates one so we can remove this
 
 export default mongoose.model("Community",communitySchema);
