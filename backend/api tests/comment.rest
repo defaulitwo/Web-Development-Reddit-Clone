@@ -1,5 +1,8 @@
-### 1. Login User1 -> copy "accessToken" from response
-POST http://localhost:5000/api/auth/login
+@baseUrl = http://localhost:5000/api
+
+### 1. Login User1 (run this -> auto-fills {{token}})
+# @name loginUser1
+POST {{baseUrl}}/auth/login
 Content-Type: application/json
 
 {
@@ -7,67 +10,85 @@ Content-Type: application/json
     "password": "abc1234567"
 }
 
-### 2. Create Top-Level Comment on a Post -> copy comment "_id" from response
-POST http://localhost:5000/api/posts/6b0eada09a996b253b0fe3da/comments
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjZiMGVhOGY3OWE5OTZiMjUzYjBmZTNjYyIsInVzZXJuYW1lIjoiam9obmRvZTEiLCJpYXQiOjE3OTYxMjQ0NDQsImV4cCI6MTc5NjEyNTM0NH0.R_RpSUcv9s9rR96UMcwI7c8hQ71KEfkdMGJfNx6bYP4
+###
+@token = {{loginUser1.response.body.accessToken}}
+
+### 2. Fetch Latest Active Post (run this -> auto-fills {{postId}})
+# @name getPosts
+GET {{baseUrl}}/posts?sort=new&limit=1
+
+###
+@postId = {{getPosts.response.body.$.items[0]._id}}
+
+### 3. Create Top-Level Comment on Post (run this -> auto-fills {{commentId}})
+# @name createComment
+POST {{baseUrl}}/posts/{{postId}}/comments
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
     "body": "This is a top-level comment!"
 }
 
-### 3. Reply to Comment (Nested Reply) -> paste parent comment "_id" in "parent"
-POST http://localhost:5000/api/posts/6b0eada09a996b253b0fe3da/comments
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjZiMGVhOGY3OWE5OTZiMjUzYjBmZTNjYyIsInVzZXJuYW1lIjoiam9obmRvZTEiLCJpYXQiOjE3OTYxMjQ0NDQsImV4cCI6MTc5NjEyNTM0NH0.R_RpSUcv9s9rR96UMcwI7c8hQ71KEfkdMGJfNx6bYP4
+###
+@commentId = {{createComment.response.body.$._doc._id}}
+
+### 4. Reply to Comment (Nested Reply -> auto-fills {{replyId}})
+# @name createReply
+POST {{baseUrl}}/posts/{{postId}}/comments
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
     "body": "This is a nested reply to the first comment!",
-    "parent": "6b0eaf559a996b253b0fe3dc"
+    "parent": "{{commentId}}"
 }
 
-### 4. Get Comments of a Post (supports ?sort=new or ?sort=top & pagination)
-GET http://localhost:5000/api/posts/6b0eada09a996b253b0fe3da/comments?sort=new&page=1&limit=10
+###
+@replyId = {{createReply.response.body.$._doc._id}}
 
-### 5. Get Single Comment by ID
-GET http://localhost:5000/api/comments/6b0eaf559a996b253b0fe3dc
+### 5. Get Comments of Post (supports ?sort=new or ?sort=top & pagination)
+GET {{baseUrl}}/posts/{{postId}}/comments?sort=new&limit=10
 
-### 6. Update Comment (Author only)
-PATCH http://localhost:5000/api/comments/6b0eaf559a996b253b0fe3dc
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjZiMGVhOGY3OWE5OTZiMjUzYjBmZTNjYyIsInVzZXJuYW1lIjoiam9obmRvZTEiLCJpYXQiOjE3OTYxMjQ0NDQsImV4cCI6MTc5NjEyNTM0NH0.R_RpSUcv9s9rR96UMcwI7c8hQ71KEfkdMGJfNx6bYP4
+### 6. Get Single Comment by ID
+GET {{baseUrl}}/comments/{{commentId}}
+
+### 7. Update Comment (Author only)
+PATCH {{baseUrl}}/comments/{{commentId}}
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
     "body": "Edited top-level comment!"
 }
 
-### 7. Upvote Comment (value: 1) -> score becomes 1
-PUT http://localhost:5000/api/comments/6b0eaf9e9a996b253b0fe3dd/vote
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjZiMGVhOGY3OWE5OTZiMjUzYjBmZTNjYyIsInVzZXJuYW1lIjoiam9obmRvZTEiLCJpYXQiOjE3OTYxMjQ0NDQsImV4cCI6MTc5NjEyNTM0NH0.R_RpSUcv9s9rR96UMcwI7c8hQ71KEfkdMGJfNx6bYP4
+### 8. Upvote Comment (value: 1 -> score becomes 1)
+PUT {{baseUrl}}/comments/{{replyId}}/vote
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
     "value": 1
 }
 
-### 8. Downvote Comment (value: -1) -> score becomes -1
-PUT http://localhost:5000/api/comments/6b0eaf9e9a996b253b0fe3dd/vote
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjZiMGVhOGY3OWE5OTZiMjUzYjBmZTNjYyIsInVzZXJuYW1lIjoiam9obmRvZTEiLCJpYXQiOjE3OTYxMjQ0NDQsImV4cCI6MTc5NjEyNTM0NH0.R_RpSUcv9s9rR96UMcwI7c8hQ71KEfkdMGJfNx6bYP4
+### 9. Downvote Comment (value: -1 -> score becomes -1)
+PUT {{baseUrl}}/comments/{{replyId}}/vote
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
     "value": -1
 }
 
-### 9. Remove Vote on Comment (value: 0) -> score becomes 0
-PUT http://localhost:5000/api/comments/6b0eaf9e9a996b253b0fe3dd/vote
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjZiMGVhOGY3OWE5OTZiMjUzYjBmZTNjYyIsInVzZXJuYW1lIjoiam9obmRvZTEiLCJpYXQiOjE3OTYxMjQ0NDQsImV4cCI6MTc5NjEyNTM0NH0.R_RpSUcv9s9rR96UMcwI7c8hQ71KEfkdMGJfNx6bYP4
+### 10. Remove Vote on Comment (value: 0 -> score becomes 0)
+PUT {{baseUrl}}/comments/{{replyId}}/vote
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
     "value": 0
 }
 
-### 10. Soft-Delete Comment (sets body to "[deleted]" so nested replies stay intact)
-DELETE http://localhost:5000/api/comments/6b0eaf9e9a996b253b0fe3dd
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjZiMGVhOGY3OWE5OTZiMjUzYjBmZTNjYyIsInVzZXJuYW1lIjoiam9obmRvZTEiLCJpYXQiOjE3OTYxMjQ0NDQsImV4cCI6MTc5NjEyNTM0NH0.R_RpSUcv9s9rR96UMcwI7c8hQ71KEfkdMGJfNx6bYP4.
+### 11. Soft-Delete Comment (sets body to "[deleted]" so nested replies stay intact)
+DELETE {{baseUrl}}/comments/{{replyId}}
+Authorization: Bearer {{token}}

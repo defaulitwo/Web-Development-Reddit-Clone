@@ -1,5 +1,7 @@
-### 1. Register User1
-POST http://localhost:5000/api/auth/register
+@baseUrl = http://localhost:5000/api
+
+### 1. Register User1 (skip if already registered)
+POST {{baseUrl}}/auth/register
 Content-Type: application/json
 
 {
@@ -8,8 +10,9 @@ Content-Type: application/json
     "password": "abc1234567"
 }
 
-### 2. Login User1 
-POST http://localhost:5000/api/auth/login
+### 2. Login User1 (run this -> auto-fills {{token1}})
+# @name loginUser1
+POST {{baseUrl}}/auth/login
 Content-Type: application/json
 
 {
@@ -17,9 +20,13 @@ Content-Type: application/json
     "password": "abc1234567"
 }
 
-### 3. create community
-POST http://localhost:5000/api/communities
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjZiMGViNDQ0ODI5OTkxOGMzOTYzODMzNiIsInVzZXJuYW1lIjoiam9obmRvZTEiLCJpYXQiOjE3OTYxMjU4MzQsImV4cCI6MTc5NjEyNjczNH0.839bTVWbjUzWoDt-ixC9fcdxRMc4slSUPMnyrdepLg8
+###
+@token1 = {{loginUser1.response.body.accessToken}}
+
+### 3. Create Community (run this -> auto-fills {{communityId}})
+# @name createCommunity
+POST {{baseUrl}}/communities
+Authorization: Bearer {{token1}}
 Content-Type: application/json
 
 {
@@ -29,30 +36,41 @@ Content-Type: application/json
     "backgroundbanner": ""
 }
 
-### 4. get creator joined communities
-GET http://localhost:5000/api/communities/me/joined
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjZiMGViNDQ0ODI5OTkxOGMzOTYzODMzNiIsInVzZXJuYW1lIjoiam9obmRvZTEiLCJpYXQiOjE3OTYxMjU4MzQsImV4cCI6MTc5NjEyNjczNH0.839bTVWbjUzWoDt-ixC9fcdxRMc4slSUPMnyrdepLg8
-### 5. Update Community
-PATCH http://localhost:5000/api/communities/wwe
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjZiMGViNDQ0ODI5OTkxOGMzOTYzODMzNiIsInVzZXJuYW1lIjoiam9obmRvZTEiLCJpYXQiOjE3OTYxMjU4MzQsImV4cCI6MTc5NjEyNjczNH0.839bTVWbjUzWoDt-ixC9fcdxRMc4slSUPMnyrdepLg8
+###
+@communityId = {{createCommunity.response.body.community._id}}
+
+### 4. Get All Communities (Paginated)
+GET {{baseUrl}}/communities?limit=10
+
+### 5. Get Single Community by ID
+GET {{baseUrl}}/communities/{{communityId}}
+
+### 6. Get Creator Joined Communities
+GET {{baseUrl}}/communities/me/joined
+Authorization: Bearer {{token1}}
+
+### 7. Update Community
+PATCH {{baseUrl}}/communities/{{communityId}}
+Authorization: Bearer {{token1}}
 Content-Type: application/json
 
 {
     "description": "Updated WWE community description"
 }
 
-### 6. Register User2
-POST http://localhost:5000/api/auth/register
+### 8. Register User2 (skip if already registered)
+POST {{baseUrl}}/auth/register
 Content-Type: application/json
 
 {
     "username": "JohnDoe2",
-    "email": "JohnDoe2@gmail.com",
+    "email": "johndoe2@gmail.com",
     "password": "abc1234567"
 }
 
-### 7. Login User2 
-POST http://localhost:5000/api/auth/login
+### 9. Login User2 (run this -> auto-fills {{token2}})
+# @name loginUser2
+POST {{baseUrl}}/auth/login
 Content-Type: application/json
 
 {
@@ -60,28 +78,33 @@ Content-Type: application/json
     "password": "abc1234567"
 }
 
-### 8. User2 Joins Community
-POST http://localhost:5000/api/communities/wwe/join
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjZiMGViNTJmODI5OTkxOGMzOTYzODMzYiIsInVzZXJuYW1lIjoiam9obmRvZTIiLCJpYXQiOjE3OTYxMjYwMDMsImV4cCI6MTc5NjEyNjkwM30.OzcVqpw1AcRZNYUZ20G1uQ1M6Av4A5kl4az7PKEHfCs
-### 9. Get User2 Joined Communities
-GET http://localhost:5000/api/communities/me/joined
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjZiMGViNTJmODI5OTkxOGMzOTYzODMzYiIsInVzZXJuYW1lIjoiam9obmRvZTIiLCJpYXQiOjE3OTYxMjYwMDMsImV4cCI6MTc5NjEyNjkwM30.OzcVqpw1AcRZNYUZ20G1uQ1M6Av4A5kl4az7PKEHfCs
+###
+@token2 = {{loginUser2.response.body.accessToken}}
 
-### 10. User2 Leaves Community
-DELETE http://localhost:5000/api/communities/wwe/join
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjZiMGViNTJmODI5OTkxOGMzOTYzODMzYiIsInVzZXJuYW1lIjoiam9obmRvZTIiLCJpYXQiOjE3OTYxMjYwMDMsImV4cCI6MTc5NjEyNjkwM30.OzcVqpw1AcRZNYUZ20G1uQ1M6Av4A5kl4az7PKEHfCs
+### 10. User2 Joins Community
+POST {{baseUrl}}/communities/{{communityId}}/join
+Authorization: Bearer {{token2}}
 
-### 12. creator leaves
-DELETE http://localhost:5000/api/communities/wwe/join
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjZiMGVhOGY3OWE5OTZiMjUzYjBmZTNjYyIsInVzZXJuYW1lIjoiam9obmRvZTEiLCJpYXQiOjE3OTYxMjI5NTgsImV4cCI6MTc5NjEyMzg1OH0.aUguBQNPyPeZzytSt510dxRES2vPS76Ug4mN8LI4-ds
+### 11. Get User2 Joined Communities
+GET {{baseUrl}}/communities/me/joined
+Authorization: Bearer {{token2}}
 
-### 11. Creator Deletes Community
-DELETE http://localhost:5000/api/communities/wwe
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjZiMGViNDQ0ODI5OTkxOGMzOTYzODMzNiIsInVzZXJuYW1lIjoiam9obmRvZTEiLCJpYXQiOjE3OTYxMjU4MzQsImV4cCI6MTc5NjEyNjczNH0.839bTVWbjUzWoDt-ixC9fcdxRMc4slSUPMnyrdepLg8
+### 12. User2 Leaves Community
+DELETE {{baseUrl}}/communities/{{communityId}}/join
+Authorization: Bearer {{token2}}
 
-### creates another community
-POST http://localhost:5000/api/communities
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjZiMGViNDQ0ODI5OTkxOGMzOTYzODMzNiIsInVzZXJuYW1lIjoiam9obmRvZTEiLCJpYXQiOjE3OTYxMjU4MzQsImV4cCI6MTc5NjEyNjczNH0.839bTVWbjUzWoDt-ixC9fcdxRMc4slSUPMnyrdepLg8
+### 13. Creator Tries to Leave Own Community (expects 400)
+DELETE {{baseUrl}}/communities/{{communityId}}/join
+Authorization: Bearer {{token1}}
+
+### 14. Creator Soft-Deletes Community
+DELETE {{baseUrl}}/communities/{{communityId}}
+Authorization: Bearer {{token1}}
+
+### 15. Create Another Community (for testing posts/comments/profile)
+# @name createSecondCommunity
+POST {{baseUrl}}/communities
+Authorization: Bearer {{token1}}
 Content-Type: application/json
 
 {
@@ -90,4 +113,3 @@ Content-Type: application/json
     "icon": "",
     "backgroundbanner": ""
 }
-

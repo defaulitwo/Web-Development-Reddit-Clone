@@ -1,5 +1,8 @@
-### register user
-POST http://localhost:5000/api/auth/register
+@baseUrl = http://localhost:5000/api
+
+### 1. Register User
+# @name registerUser
+POST {{baseUrl}}/auth/register
 Content-Type: application/json
 
 {
@@ -8,11 +11,15 @@ Content-Type: application/json
   "password": "abc1234567"
 }
 
-### get user by id
-GET http://localhost:5000/api/users/6b0ec1e7174e4125f49a80c4
+###
+@userId = {{registerUser.response.body.id}}
 
-### login
-POST http://localhost:5000/api/auth/login
+### 2. Get User by ID
+GET {{baseUrl}}/users/{{userId}}
+
+### 3. Login
+# @name loginUser
+POST {{baseUrl}}/auth/login
 Content-Type: application/json
 
 {
@@ -20,18 +27,22 @@ Content-Type: application/json
   "password": "abc1234567"
 }
 
-### get logged in user
-GET http://localhost:5000/api/users/me
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjZiMGVjMWU3MTc0ZTQxMjVmNDlhODBjNCIsInVzZXJuYW1lIjoiam9obmRvZSIsImlhdCI6MTc5NjEyOTI5NywiZXhwIjoxNzk2MTMwMTk3fQ._GySkxm5VdPGaKCFX1UTaDEqKrD15VBru2N5cDyKiCc
+###
+@token = {{loginUser.response.body.accessToken}}
+@cookie = {{loginUser.response.headers.Set-Cookie}}
 
-### delete user
-DELETE http://localhost:5000/api/users/me
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjZiMGVjMWU3MTc0ZTQxMjVmNDlhODBjNCIsInVzZXJuYW1lIjoiam9obmRvZSIsImlhdCI6MTc5NjEyOTI5NywiZXhwIjoxNzk2MTMwMTk3fQ._GySkxm5VdPGaKCFX1UTaDEqKrD15VBru2N5cDyKiCc
+### 4. Get Logged-In User
+GET {{baseUrl}}/users/me
+Authorization: Bearer {{token}}
 
-### refresh access token
-POST http://localhost:5000/api/auth/refresh
-Cookie: refreshToken=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjZiMGNhMDhhMGYxNmVlOWVhNzVlYWYxYyIsInVzZXJuYW1lIjoiam9obmRvZSIsImlhdCI6MTc5NjA1MjU0NX0.eLUtqJl_vvOtCf1d30Air03iLBxr5zzE7-4S4OdK80U; Max-Age=604800; Path=/api/auth; Expires=Mon, 07 Dec 2026 15:29:05 GMT; HttpOnly; SameSite=Strict
+### 5. Refresh Access Token
+POST {{baseUrl}}/auth/refresh
+Cookie: {{cookie}}
 
-### log out
-POST http://localhost:5000/api/auth/logout
-Cookie: refreshToken=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjZiMGNhMDhhMGYxNmVlOWVhNzVlYWYxYyIsInVzZXJuYW1lIjoiam9obmRvZSIsImlhdCI6MTc5NjA1MjU0NX0.eLUtqJl_vvOtCf1d30Air03iLBxr5zzE7-4S4OdK80U; Max-Age=604800; Path=/api/auth; Expires=Mon, 07 Dec 2026 15:29:05 GMT; HttpOnly; SameSite=Strict
+### 6. Log Out
+POST {{baseUrl}}/auth/logout
+Cookie: {{cookie}}
+
+### 7. Delete User
+DELETE {{baseUrl}}/users/me
+Authorization: Bearer {{token}}

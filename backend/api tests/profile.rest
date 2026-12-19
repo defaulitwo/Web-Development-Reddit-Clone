@@ -1,0 +1,52 @@
+@baseUrl = http://localhost:5000/api
+@username = JohnDoe1
+
+### 1. Register User (skip if already registered)
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+    "username": "{{username}}",
+    "email": "johndoe1@gmail.com",
+    "password": "abc1234567"
+}
+
+### 2. Login User (run this -> auto-fills {{token}})
+# @name loginUser
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+    "username": "{{username}}",
+    "password": "abc1234567"
+}
+
+###
+@token = {{loginUser.response.body.accessToken}}
+
+### 3. Get My Profile (GET /api/profile/me)
+GET {{baseUrl}}/profile/me
+Authorization: Bearer {{token}}
+
+### 4. Update My Profile (PUT /api/profile/me)
+PUT {{baseUrl}}/profile/me
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+    "displayName": "John Doe",
+    "bio": "Pro wrestling & MMA fan testing the Reddit clone!",
+    "avatar": "https://api.dicebear.com/9.x/initials/svg?seed=JD",
+    "banner": ""
+}
+
+### 5. Get Public Profile by Username (GET /api/profile/:username - no auth required)
+GET {{baseUrl}}/profile/{{username}}
+
+### 6. Get My Communities (Created or Joined, Paginated)
+GET {{baseUrl}}/profile/me/communities?limit=10
+Authorization: Bearer {{token}}
+
+### 7. Get My Posts (Active Posts in Active Communities, Paginated)
+GET {{baseUrl}}/profile/me/posts?limit=10
+Authorization: Bearer {{token}}

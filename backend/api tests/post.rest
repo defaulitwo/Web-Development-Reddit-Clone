@@ -1,5 +1,8 @@
-### 1. Login User1 
-POST http://localhost:5000/api/auth/login
+@baseUrl = http://localhost:5000/api
+
+### 1. Login User1 (run this -> auto-fills {{token}})
+# @name loginUser1
+POST {{baseUrl}}/auth/login
 Content-Type: application/json
 
 {
@@ -7,29 +10,43 @@ Content-Type: application/json
     "password": "abc1234567"
 }
 
-### 2. Create Post
-POST http://localhost:5000/api/posts
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjZiMGViNDQ0ODI5OTkxOGMzOTYzODMzNiIsInVzZXJuYW1lIjoiam9obmRvZTEiLCJpYXQiOjE3OTYxMjYzMTgsImV4cCI6MTc5NjEyNzIxOH0.LC7WaPlkOBfA1XDzrDEsqTpJsAaqKkdqJGvNB1Hx408
+###
+@token = {{loginUser1.response.body.accessToken}}
+
+### 2. Fetch Latest Active Community (run this -> auto-fills {{communityId}})
+# @name getCommunities
+GET {{baseUrl}}/communities?limit=1
+
+###
+@communityId = {{getCommunities.response.body.$.items[0]._id}}
+
+### 3. Create Post (run this -> auto-fills {{postId}})
+# @name createPost
+POST {{baseUrl}}/posts
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
     "title": "WrestleMania 42 Predictions",
     "body": "Who do you think will main event this year?",
-    "community": "6b0eb5a08299918c3963833e"
+    "community": "{{communityId}}"
 }
 
-### 3. Get Feed Posts (All Posts, sorted by new with pagination)
-GET http://localhost:5000/api/posts?sort=new&page=1&limit=10
+###
+@postId = {{createPost.response.body.$._doc._id}}
 
-### 4. Get Posts of One Community (sorted by top)
-GET http://localhost:5000/api/posts?community=6b0eb5a08299918c3963833e&sort=top&page=1&limit=10
+### 4. Get Feed Posts (All Posts, sorted by new with pagination)
+GET {{baseUrl}}/posts?sort=new&limit=10
 
-### 5.Get Post by ID
-GET http://localhost:5000/api/posts/6b0eb70f768459fc09e79edc
+### 5. Get Posts of One Community (sorted by top)
+GET {{baseUrl}}/posts?community={{communityId}}&sort=top&limit=10
 
-### 6. Update Post
-PATCH http://localhost:5000/api/posts/6b0eb70f768459fc09e79edc
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjZiMGViNDQ0ODI5OTkxOGMzOTYzODMzNiIsInVzZXJuYW1lIjoiam9obmRvZTEiLCJpYXQiOjE3OTYxMjYzMTgsImV4cCI6MTc5NjEyNzIxOH0.LC7WaPlkOBfA1XDzrDEsqTpJsAaqKkdqJGvNB1Hx408
+### 6. Get Post by ID
+GET {{baseUrl}}/posts/{{postId}}
+
+### 7. Update Post
+PATCH {{baseUrl}}/posts/{{postId}}
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -37,33 +54,33 @@ Content-Type: application/json
     "body": "Updated post body text!"
 }
 
-### 7. Upvote Post (value: 1)
-PUT http://localhost:5000/api/posts/6b0eb70f768459fc09e79edc/vote
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjZiMGViNDQ0ODI5OTkxOGMzOTYzODMzNiIsInVzZXJuYW1lIjoiam9obmRvZTEiLCJpYXQiOjE3OTYxMjYzMTgsImV4cCI6MTc5NjEyNzIxOH0.LC7WaPlkOBfA1XDzrDEsqTpJsAaqKkdqJGvNB1Hx408
+### 8. Upvote Post (value: 1)
+PUT {{baseUrl}}/posts/{{postId}}/vote
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
     "value": 1
 }
 
-### 8. Switch Vote to Downvote (value: -1)
-PUT http://localhost:5000/api/posts/6b0eb70f768459fc09e79edc/vote
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjZiMGViNDQ0ODI5OTkxOGMzOTYzODMzNiIsInVzZXJuYW1lIjoiam9obmRvZTEiLCJpYXQiOjE3OTYxMjYzMTgsImV4cCI6MTc5NjEyNzIxOH0.LC7WaPlkOBfA1XDzrDEsqTpJsAaqKkdqJGvNB1Hx408
+### 9. Switch Vote to Downvote (value: -1)
+PUT {{baseUrl}}/posts/{{postId}}/vote
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
     "value": -1
 }
 
-### 9. Remove Vote(value:0)
-PUT http://localhost:5000/api/posts/6b0eb70f768459fc09e79edc/vote
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjZiMGViNDQ0ODI5OTkxOGMzOTYzODMzNiIsInVzZXJuYW1lIjoiam9obmRvZTEiLCJpYXQiOjE3OTYxMjYzMTgsImV4cCI6MTc5NjEyNzIxOH0.LC7WaPlkOBfA1XDzrDEsqTpJsAaqKkdqJGvNB1Hx408
+### 10. Remove Vote (value: 0)
+PUT {{baseUrl}}/posts/{{postId}}/vote
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
     "value": 0
 }
 
-### 10. Delete Post (Author only - run AFTER testing comment.rest!)
-DELETE http://localhost:5000/api/posts/6b0eb70f768459fc09e79edc
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjZiMGViNDQ0ODI5OTkxOGMzOTYzODMzNiIsInVzZXJuYW1lIjoiam9obmRvZTEiLCJpYXQiOjE3OTYxMjYzMTgsImV4cCI6MTc5NjEyNzIxOH0.LC7WaPlkOBfA1XDzrDEsqTpJsAaqKkdqJGvNB1Hx408
+### 11. Delete Post (Author or Moderator - run AFTER testing comment.rest!)
+DELETE {{baseUrl}}/posts/{{postId}}
+Authorization: Bearer {{token}}
