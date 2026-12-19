@@ -4,8 +4,8 @@ import Community from "../models/Community.js";
 import CommunityMember from "../models/CommunityMember.js";
 import Post from "../models/Post.js";
 
-import { sendResponse } from "../utils/sendResponse.js";
-import { paginate } from "../utils/paginate.js";
+import { sendResponse } from "../utils/apiResponse.js";
+import { paginate } from "../utils/pagination.js";
 
 
 export async function getProfile(req, res) {
@@ -16,6 +16,7 @@ export async function getProfile(req, res) {
 
     const user = await User.findOne({
         username: username.trim().toLowerCase(),
+        isDeleted: false,
     }).select("_id username");
 
     if (!user)
@@ -45,8 +46,10 @@ export async function getProfile(req, res) {
 
 export async function getmyProfile(req, res) {
 
-    const user = await User.findById(req.user._id)
-        .select("_id username");
+    const user = await User.findOne({
+        _id: req.user.id,
+        isDeleted: false,
+    }).select("_id username");
 
     if (!user)
         return sendResponse(res, 404, null, "user not found");
@@ -84,8 +87,10 @@ export async function updateProfile(req, res) {
     )
         return sendResponse(res, 400, null, "no profile information provided");
 
-    const user = await User.findById(req.user._id)
-        .select("_id username");
+    const user = await User.findOne({
+        _id: req.user.id,
+        isDeleted: false,
+    }).select("_id username");
 
     if (!user)
         return sendResponse(res, 404, null, "user not found");
@@ -151,7 +156,7 @@ export async function updateProfile(req, res) {
 export async function get_user_communities(req, res) {
 
 
-    const userId = req.user._id;
+    const userId = req.user.id;
 
     const memberships = await CommunityMember.find({
         user: userId,
@@ -162,6 +167,7 @@ export async function get_user_communities(req, res) {
     );
 
     const filter = {
+        isDeleted: false,
         $or: [
             { creator: userId },
             { _id: { $in: communityIds } },
@@ -172,25 +178,34 @@ export async function get_user_communities(req, res) {
         Community,
         filter,
         req.query,
-        {sort: { createdAt: -1 },select: "name lowername creator moderators membercount icon backgroundbanner description createdAt",}
+        {
+            sort: { createdAt: -1, _id: -1 },
+            select: "name lowername creator moderators membercount icon backgroundbanner description createdAt",
+        }
     );
 
-    return sendResponse(res,200,result,"your communities retrieved successfully");}
+    return sendResponse(res, 200, result, "your communities retrieved successfully");
+}
 
 
 export async function get_user_posts(req, res) {
 
 
-    const userId = req.user._id;
+    const userId = req.user.id;
+
+    const deletedCommunities = await Community.find({ isDeleted: true }).select("_id");
+    const deletedCommunityIds = deletedCommunities.map((community) => community._id);
 
     const result = await paginate(
         Post,
         {
             author: userId,
+            deletedBy: null,
+            community: { $nin: deletedCommunityIds },
         },
         req.query,
         {
-            sort: { createdAt: -1 },
+            sort: { createdAt: -1, _id: -1 },
             populate: {
                 path: "community",
                 select: "name lowername icon",

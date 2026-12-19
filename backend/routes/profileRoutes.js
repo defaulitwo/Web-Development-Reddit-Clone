@@ -1,6 +1,6 @@
 import express from "express";
-import {getProfile,getmyProfile,updateProfile,get_user_communities,get_user_posts,} from "../controllers/profileController.js";
-import {authenticateUserRequired,authenticateUserOptional} from "../middleware/authMiddleware.js";
+import { getProfile, getmyProfile, updateProfile, get_user_communities, get_user_posts, } from "../controllers/profileController.js";
+import { authenticateUserRequired, authenticateUserOptional } from "../middleware/auth.js";
 const router = express.Router();
 router.get("/me", authenticateUserRequired, getmyProfile);
 router.put("/me", authenticateUserRequired, updateProfile);

@@ -13,7 +13,7 @@ export async function getUserById(req, res) {
   try {
     const user = await User.findById(req.params.id)
     if (user == null) {
-      return sendResponse(res, 404) 
+      return sendResponse(res, 404)
     }
 
     return sendResponse(res, 200, serializeUserPublic(user))
@@ -25,8 +25,8 @@ export async function getUserById(req, res) {
 
 export async function getLoggedInUser(req, res) {
   try {
-    const loggedInUser = await User.findById(req.user.id)
-    
+    const loggedInUser = await User.findOne({ _id: req.user.id, isDeleted: false })
+
     if (loggedInUser == null)
       return sendResponse(res, 404)
 
@@ -47,12 +47,12 @@ export async function deleteLoggedInUser(req, res) {
       },
     )
 
-    if(!deletedUser)
+    if (!deletedUser)
       return sendResponse(res, 404)
 
     // invalidate all refresh tokens (sessions)
     await RefreshToken.deleteMany(
-      { userId: deletedUser._id  },
+      { userId: deletedUser._id },
     )
 
     return sendResponse(res, 200)

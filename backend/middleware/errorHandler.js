@@ -12,6 +12,9 @@ export function errorHandler(err, req, res, next) {
     const firstMessage = Object.values(err.errors)[0].message;
     return sendResponse(res, 400, null, firstMessage);
   }
+  if (err.name === "CastError") {
+    return sendResponse(res, 400, null, "invalid id");
+  }
   // log unexpected errors on the server
   console.error(err)
 

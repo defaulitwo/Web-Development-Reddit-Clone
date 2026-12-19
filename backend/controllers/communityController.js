@@ -1,6 +1,7 @@
 import Community from "../models/Community.js";
 import CommunityMember from "../models/CommunityMember.js";
 import { sendResponse } from "../utils/apiResponse.js";
+import { paginate } from "../utils/pagination.js";
 import mongoose from 'mongoose';
 
 function validCommunityId(id) {
@@ -9,24 +10,32 @@ function validCommunityId(id) {
 function sameId(first, second) {
     return (String(first) === String(second));
 }
-function getUserId(req) {
-  const id = req.user && (req.user.id);
-  return id;
-}
+// function getUserId(req) {
+//     const id = req.user && (req.user.id);
+//     return id;
+// }
+// async function findCommunityByIdOrName(param) {
+//     const raw = param?.trim();
+//     if (!raw) return null;
 
-export async function createCommunity(req,res) {
+//     if (validCommunityId(raw)) {
+//         const byId = await Community.findById(raw);
+//         if (byId) return byId;
+//     }
 
-    const {name,icon,backgroundbanner,description} = req.body;
-    if(typeof name !== "string" || !name.trim())
-        return sendResponse(res, 400, null, "name of the community is required");
-    const trimmedname = name.trim();
-    const lowername = trimmedname.toLowerCase();
-    const exists = await Community.findOne({lowername});
-    if(exists)
+//     return Community.findOne({ lowername: raw.toLowerCase() });
+// }
+
+export async function createCommunity(req, res) {
+    const { name, icon, backgroundbanner, description } = req.body;
+    const lowername = name.toLowerCase();
+
+    const exists = await Community.findOne({ lowername, isDeleted: false });
+    if (exists) {
         return sendResponse(res, 409, null, "community name already exists");
-    
+    }
     const community = await Community.create({
-        name: trimmedname,
+        name,
         lowername,
         creator: req.user.id,
         moderators: [req.user.id],
@@ -35,35 +44,63 @@ export async function createCommunity(req,res) {
         backgroundbanner,
         description,
     });
-    
+
     await CommunityMember.create({
         user: req.user.id,
         community: community._id,
     });
 
-    return sendResponse(res, 201, community)
+    return sendResponse(res, 201, { community }, "community created successfully");
 }
 
 // getCommunities
 
-export async function getJoinedCommunities(req,res) {
-    
-    const allJoinedCommunities = await CommunityMember.find({user: req.user.id })
-    .populate("community","name lowername icon backgroundbanner description membercount creator");
-    const activeJoinedCommunities = allJoinedCommunities.map((allJoinedCommunities) => allJoinedCommunities.community).filter(Boolean);
-    return sendResponse(res,200,activeJoinedCommunities);
+export async function getJoinedCommunities(req, res) {
+    const memberships = await CommunityMember.find({ user: req.user.id }).select("community");
+    const communityIds = memberships.map((membership) => membership.community);
 
+    const result = await paginate(
+        Community,
+        { _id: { $in: communityIds }, isDeleted: false },
+        req.query,
+        {
+            sort: { createdAt: -1, _id: -1 },
+            select: "name lowername icon backgroundbanner description membercount creator",
+        }
+    );
+
+    return sendResponse(res, 200, result, "joined communities retrieved successfully");
+}
+
+export async function getCommunities(req, res) {
+    const result = await paginate(
+        Community,
+        { isDeleted: false },
+        req.query,
+        {
+            sort: { createdAt: -1, _id: -1 },
+            select: "name lowername icon backgroundbanner description membercount creator moderators createdAt",
+        }
+    );
+
+    return sendResponse(res, 200, result, "communities retrieved successfully");
+}
+
+export async function getCommunity(req, res) {
+    const { id } = req.params;
+
+    const community = await Community.findOne({ _id: id, isDeleted: false });
+    if (!community)
+        return sendResponse(res, 404, null, "community not found");
+
+    return sendResponse(res, 200, { community }, "community retrieved successfully");
 }
 
 export async function updateCommunity(req, res) {
     const { name, icon, backgroundbanner, description } = req.body;
-    const lowername = req.params.name?.trim().toLowerCase();
+    const { id } = req.params;
 
-    if (!lowername)
-        return sendResponse(res, 400, null, "community name is required");
-
-    const community = await Community.findOne({ lowername });
-
+    const community = await Community.findOne({ _id: id, isDeleted: false });
     if (!community)
         return sendResponse(res, 404, null, "community not found");
 
@@ -71,22 +108,19 @@ export async function updateCommunity(req, res) {
         return sendResponse(res, 403, null, "only the creator can update this community");
 
     if (name !== undefined) {
-        if (typeof name !== "string" || !name.trim())
-            return sendResponse(res, 400, null, "community name cannot be empty");
-
-        const trimmedname = name.trim();
-        const lowername = trimmedname.toLowerCase();
+        const nextLowername = name.toLowerCase();
 
         const exists = await Community.findOne({
-            lowername,
+            lowername: nextLowername,
+            isDeleted: false,
             _id: { $ne: community._id },
         });
 
         if (exists)
-            return sendResponse(res, 403, null, "community name already exists");
+            return sendResponse(res, 409, null, "community name already exists");
 
-        community.name = trimmedname;
-        community.lowername = lowername;
+        community.name = name;
+        community.lowername = nextLowername;
     }
 
     if (icon !== undefined)
@@ -100,47 +134,63 @@ export async function updateCommunity(req, res) {
 
     await community.save();
 
-    return sendResponse(res, 200, community, "community updated successfully");
+    return sendResponse(res, 200, { community }, "community updated successfully");
 }
 
-
-
 export async function deleteCommunity(req, res) {
-    const lowername = req.params.name?.trim().toLowerCase();
+    const { id } = req.params;
 
-    if (!lowername)
-        return sendResponse(res, 400, null, "community name is required");
-
-    const community = await Community.findOne({ lowername });
-
+    const community = await Community.findOne({ _id: id, isDeleted: false });
     if (!community)
         return sendResponse(res, 404, null, "community not found");
 
     if (!sameId(community.creator, req.user.id))
         return sendResponse(res, 403, null, "only the creator can delete this community");
 
-    await CommunityMember.deleteMany({
-        community: community._id,
-    });
+    community.isDeleted = true;
+    community.deletedAt = new Date();
+    await community.save();
 
-    await Community.deleteOne({
-        _id: community._id,
-    });
-
-    return sendResponse(res, 200, { name: community.name }, "community deleted successfully");
+    return sendResponse(
+        res,
+        200,
+        { id: community._id, name: community.name },
+        "community deleted successfully"
+    );
 }
 
+// hard deletion
+// export async function deleteCommunity(req, res) {
+//     const { id } = req.params;
+
+//     if (!id || !id.trim())
+//         return sendResponse(res, 400, null, "community id or name is required");
+
+//     const community = await findCommunityByIdOrName(id);
+
+//     if (!community)
+//         return sendResponse(res, 404, null, "community not found");
+
+//     if (!sameId(community.creator, req.user.id))
+//         return sendResponse(res, 403, null, "only the creator can delete this community");
+
+//     await CommunityMember.deleteMany({
+//         community: community._id,
+//     });
+
+//     await Community.deleteOne({
+//         _id: community._id,
+//     });
+
+//     return sendResponse(res, 200, { name: community.name }, "community deleted successfully");
+// }
+
 export async function joinCommunity(req, res) {
-    const lowername = req.params.name?.trim().toLowerCase();
+    const { id } = req.params;
 
-    if (!lowername)
-        return sendResponse(res, 400, null, "community name is required");
-
-    const community = await Community.findOne({ lowername });
-
+    const community = await Community.findOne({ _id: id, isDeleted: false });
     if (!community)
         return sendResponse(res, 404, null, "community not found");
-
 
     const alreadyMember = await CommunityMember.findOne({
         user: req.user.id,
@@ -148,31 +198,26 @@ export async function joinCommunity(req, res) {
     });
 
     if (alreadyMember)
-        return sendResponse(res, 200, community, "you have already joined this community");
+        return sendResponse(res, 200, { community }, "you have already joined this community");
 
     await CommunityMember.create({
-            user: req.user.id,
-            community: community._id,
+        user: req.user.id,
+        community: community._id,
     });
 
     const updatedCommunity = await Community.findByIdAndUpdate(
         community._id,
         { $inc: { membercount: 1 } },
-        {returnDocument: 'after'}
+        { returnDocument: "after" }
     );
 
-    return sendResponse(res,200,updatedCommunity,"you joined the community successfully");
+    return sendResponse(res, 200, { community: updatedCommunity }, "you joined the community successfully");
 }
 
-
 export async function leaveCommunity(req, res) {
-    const lowername = req.params.name?.trim().toLowerCase();
+    const { id } = req.params;
 
-    if (!lowername)
-        return sendResponse(res, 400, null, "community name is required");
-
-    const community = await Community.findOne({ lowername });
-
+    const community = await Community.findOne({ _id: id, isDeleted: false });
     if (!community)
         return sendResponse(res, 404, null, "community not found");
 
@@ -193,10 +238,10 @@ export async function leaveCommunity(req, res) {
             membercount: { $gt: 1 },
         },
         { $inc: { membercount: -1 } },
-        {returnDocument: 'after'}
+        { returnDocument: "after" }
     );
 
-    return sendResponse(res,200,updatedCommunity,"you left the community successfully");
+    return sendResponse(res, 200, { community: updatedCommunity }, "you left the community successfully");
 }
 // profile
 // return user communities , return user posts , return user comments

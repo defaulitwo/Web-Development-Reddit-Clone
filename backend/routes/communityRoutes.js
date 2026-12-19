@@ -1,23 +1,21 @@
 import express from "express";
-import {createCommunity,getJoinedCommunities,updateCommunity,joinCommunity,leaveCommunity,deleteCommunity} from "../controllers/communityController.js";
+import * as communityController from "../controllers/communityController.js";
 import { authenticateUserRequired, authenticateUserOptional } from "../middleware/auth.js";
+import { validateRequest } from "../middleware/validateRequest.js";
+import {
+    communityIdParamSchema,
+    createCommunitySchema,
+    updateCommunitySchema,
+} from "../schemas/communitySchemas.js";
 
 const router = express.Router();
-
 // create community
-router.post("/",authenticateUserRequired,createCommunity);
-router.get("/me/joined",authenticateUserRequired,getJoinedCommunities);
-router.patch("/:name",authenticateUserRequired,updateCommunity);
-router.post("/:name/join",authenticateUserRequired,joinCommunity);
-router.delete("/:name/join",authenticateUserRequired,leaveCommunity);
-router.delete("/:name",authenticateUserRequired,deleteCommunity);
-
-
-
-
-
-
-
-
-
+router.post("/", authenticateUserRequired, validateRequest(createCommunitySchema), communityController.createCommunity);
+router.get("/me/joined", authenticateUserRequired, communityController.getJoinedCommunities);
+router.get("/", authenticateUserOptional, communityController.getCommunities);
+router.get("/:id", authenticateUserOptional, validateRequest(communityIdParamSchema, "params"), communityController.getCommunity);
+router.patch("/:id", authenticateUserRequired, validateRequest(communityIdParamSchema, "params"), validateRequest(updateCommunitySchema), communityController.updateCommunity);
+router.post("/:id/join", authenticateUserRequired, validateRequest(communityIdParamSchema, "params"), communityController.joinCommunity);
+router.delete("/:id/join", authenticateUserRequired, validateRequest(communityIdParamSchema, "params"), communityController.leaveCommunity);
+router.delete("/:id", authenticateUserRequired, validateRequest(communityIdParamSchema, "params"), communityController.deleteCommunity);
 export default router;

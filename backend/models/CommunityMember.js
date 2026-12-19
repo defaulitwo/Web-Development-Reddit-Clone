@@ -1,4 +1,4 @@
-import mongoose from'mongoose';
+import mongoose from 'mongoose';
 const communityMemberSchema = new mongoose.Schema(
     {
         community: {
@@ -14,9 +14,10 @@ const communityMemberSchema = new mongoose.Schema(
         }
 
     },
-    {timestamps: true}
+    { timestamps: true }
 );
 
-communityMemberSchema.index({community:1 , user:1},{unique: true});
+communityMemberSchema.index({ community: 1, user: 1 }, { unique: true });
 // gurantees any user join a specific community once under any circumstances even concurrent requests
-export default mongoose.model("CommunityMember",communityMemberSchema);
+communityMemberSchema.index({ user: 1 });
+export default mongoose.model("CommunityMember", communityMemberSchema);

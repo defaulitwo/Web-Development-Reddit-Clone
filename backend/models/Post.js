@@ -18,7 +18,7 @@ postSchema.index({ community: 1, createdAt: -1, _id: -1 }); // for new sorting
 postSchema.index({ community: 1, score: -1, createdAt: -1, _id: -1 }); // for top sorting
 
 // Profile posts
-postSchema.index({ author: 1, community: null, createdAt: -1, _id: -1 });
-postSchema.index({ author: 1, community: null, score: -1, createdAt: -1, _id: -1 });
+postSchema.index({ author: 1, createdAt: -1, _id: -1 });
+postSchema.index({ author: 1, score: -1, createdAt: -1, _id: -1 });
 
 export default mongoose.model("Post", postSchema);

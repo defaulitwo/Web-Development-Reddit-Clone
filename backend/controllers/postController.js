@@ -9,7 +9,7 @@ import { paginate } from "../utils/pagination.js";
 export async function createPost(req, res) {
     const { title, body, community } = req.body;
 
-    if (!(await Community.exists({ _id: community })))
+    if (!(await Community.exists({ _id: community, isDeleted: false })))
         return sendResponse(res, 404, null, "community does not exist");
 
     const post = await Post.create({ title, body, community, author: req.user.id });
@@ -18,7 +18,16 @@ export async function createPost(req, res) {
 
 // GET /api/posts?
 export async function getPosts(req, res) {
-    const filter = req.query.community ? { community: req.query.community }: {};
+    let filter = {};
+    if (req.query.community) {
+        if (!(await Community.exists({ _id: req.query.community, isDeleted: false })))
+            return sendResponse(res, 404, null, "community does not exist");
+        filter = { community: req.query.community };
+    } else {
+        const deletedCommunities = await Community.find({ isDeleted: true }).select("_id");
+        const deletedIds = deletedCommunities.map((c) => c._id);
+        if (deletedIds.length > 0) filter = { community: { $nin: deletedIds } };
+    }
     const sort = req.query.sort === "top"
         ? { score: -1, createdAt: -1, _id: -1 }
         : { createdAt: -1, _id: -1 };
@@ -63,18 +72,18 @@ export async function deletePost(req, res) {
     const post = await Post.findById(req.params.id);
     if (!post) return sendResponse(res, 404);
     if (post.deletedBy) return sendResponse(res, 400, null, "post already deleted");
-    
+
     const community = await Community.findById(post.community);
     if (!community) return sendResponse(res, 404);
     const isAuthor = post.author.toString() === req.user.id;
 
-    const isModerator = community.moderators.some( id => id.toString() === req.user.id);
+    const isModerator = community.moderators.some(id => id.toString() === req.user.id);
 
-   if (!isAuthor && !isModerator)
-    return sendResponse(res, 403);
+    if (!isAuthor && !isModerator)
+        return sendResponse(res, 403);
 
     post.body = "[deleted]";
-   post.deletedBy = isAuthor ? "author" : "moderator";
+    post.deletedBy = isAuthor ? "author" : "moderator";
     await post.save();
 
     return sendResponse(res, 200);
