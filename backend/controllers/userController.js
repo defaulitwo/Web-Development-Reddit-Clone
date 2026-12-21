@@ -4,6 +4,8 @@ import { sendResponse } from "../utils/apiResponse.js"
 import { serializeUserPublic, serializeUserSelf } from "../utils/userSerializer.js"
 import { email } from "zod";
 import RefreshToken from "../models/RefreshToken.js";
+import Profile from "../models/Profile.js";
+import { paginate } from "../utils/pagination.js";
 
 export async function getUserById(req, res) {
   if (!mongoose.isValidObjectId(req.params.id)) {
@@ -59,5 +61,58 @@ export async function deleteLoggedInUser(req, res) {
   }
   catch (error) {
     return sendResponse(res, 500)
+  }
+}
+
+export async function searchUsers(req, res) {
+  const q = String(req.query.q || "").trim();
+  if (!q) {
+    return sendResponse(res, 400, null, "search query 'q' is required");
+  }
+
+  // Escape regex characters so user input cannot break the query
+  const escaped = q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+  try {
+    const result = await paginate(
+      User,
+      {
+        isDeleted: false,
+        username: { $regex: escaped, $options: "i" },
+      },
+      req.query,
+      {
+        sort: { createdAt: -1, _id: -1 },
+        select: "_id username",
+      }
+    );
+
+    const userIds = result.items.map((u) => u._id);
+    const profiles = await Profile.find({ user: { $in: userIds } }).select(
+      "user displayName avatar"
+    );
+    const profileMap = new Map(
+      profiles.map((p) => [String(p.user), p])
+    );
+
+    const items = result.items.map((u) => {
+      const prof = profileMap.get(String(u._id));
+      return {
+        id: u._id,
+        username: u.username,
+        displayName: prof?.displayName || "",
+        avatar: prof?.avatar || "",
+      };
+    });
+
+    return sendResponse(
+      res,
+      200,
+      { items, pagination: result.pagination },
+      "users retrieved successfully"
+    );
+  } catch (error) {
+    console.error(error);
+    return sendResponse(res, 500);
   }
 }

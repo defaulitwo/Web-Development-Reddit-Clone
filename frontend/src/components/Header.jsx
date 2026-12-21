@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
+import { asList, authApi } from "../api/services.js";
 import { useApp } from "../context/useApp.js";
 import { communityPath, userPath } from "../utils/helpers.js";
 import Avatar from "./Avatar.jsx";
@@ -36,10 +37,38 @@ export default function Header() {
 
   const [searchFocused, setSearchFocused] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const [userSearch, setUserSearch] = useState({ q: "", items: [] });
 
   const searchInputRef = useRef(null);
   const userMenuRef = useRef(null);
   const searchBoxRef = useRef(null);
+
+  const trimmedQuery = searchQuery.trim();
+
+  // Debounced backend user search (GET /api/users/search?q=...)
+  useEffect(() => {
+    if (!trimmedQuery) return undefined;
+
+    let active = true;
+    const timer = window.setTimeout(() => {
+      authApi
+        .searchUsers({ q: trimmedQuery, limit: 5 })
+        .then((data) => {
+          if (active) setUserSearch({ q: trimmedQuery, items: asList(data) });
+        })
+        .catch(() => {
+          if (active) setUserSearch({ q: trimmedQuery, items: [] });
+        });
+    }, 250);
+
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
+  }, [trimmedQuery]);
+
+  const matchingUsers =
+    trimmedQuery && userSearch.q === trimmedQuery ? userSearch.items : [];
 
   // Press "/" anywhere outside an input to jump to search
   useEffect(() => {
@@ -86,7 +115,7 @@ export default function Header() {
       : "Search Rockit";
 
   const matchingCommunities = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
+    const q = trimmedQuery.toLowerCase();
     if (!q) return allCommunities.slice(0, 5);
     return allCommunities
       .filter(
@@ -95,7 +124,7 @@ export default function Header() {
           (c.description || "").toLowerCase().includes(q),
       )
       .slice(0, 5);
-  }, [allCommunities, searchQuery]);
+  }, [allCommunities, trimmedQuery]);
 
   const handleSearchSubmit = (event) => {
     event.preventDefault();
@@ -165,14 +194,14 @@ export default function Header() {
             )}
           </form>
 
-          {/* Instant community suggestions popover */}
-          {searchFocused && (matchingCommunities.length > 0 || searchQuery.trim()) && (
+          {/* Instant community & user suggestions popover */}
+          {searchFocused && (matchingCommunities.length > 0 || trimmedQuery) && (
             <div className="absolute top-12 right-0 left-0 z-50 overflow-hidden rounded-2xl border border-line bg-surface p-2 shadow-pop animate-pop-in">
-              {activeCommunityName && searchQuery.trim() && (
+              {activeCommunityName && trimmedQuery && (
                 <div className="mb-1 flex items-center justify-between rounded-xl bg-reddit/10 px-3 py-2 text-xs text-ink">
                   <span>
                     Filtering <strong>c/{activeCommunityName}</strong> for &ldquo;
-                    {searchQuery.trim()}&rdquo;
+                    {trimmedQuery}&rdquo;
                   </span>
                   <button
                     type="button"
@@ -188,7 +217,7 @@ export default function Header() {
               )}
 
               <p className="px-3 pt-1.5 pb-1 text-[11px] font-bold tracking-wider text-ink-muted uppercase">
-                {searchQuery.trim() ? "Matching communities" : "Communities"}
+                {trimmedQuery ? "Matching communities" : "Communities"}
               </p>
 
               {matchingCommunities.length > 0 ? (
@@ -222,8 +251,55 @@ export default function Header() {
                 </ul>
               ) : (
                 <p className="px-3 py-2 text-xs text-ink-muted">
-                  No communities matching &ldquo;{searchQuery.trim()}&rdquo;. Press Enter to filter posts.
+                  No communities matching &ldquo;{trimmedQuery}&rdquo;. Press Enter to filter posts.
                 </p>
+              )}
+
+              {trimmedQuery && (
+                <div className="mt-2 border-t border-line pt-2">
+                  <p className="px-3 pt-1 pb-1 text-[11px] font-bold tracking-wider text-ink-muted uppercase">
+                    Matching users
+                  </p>
+
+                  {matchingUsers.length > 0 ? (
+                    <ul className="space-y-0.5">
+                      {matchingUsers.map((u) => (
+                        <li key={u.id || u.username}>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSearchFocused(false);
+                              navigate(userPath(u.username));
+                            }}
+                            className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm transition-colors hover:bg-hover"
+                          >
+                            <Avatar
+                              name={u.username}
+                              src={u.avatar}
+                              color="#38b6ff"
+                              size="sm"
+                              showInitial
+                            />
+                            <div className="min-w-0 flex-1">
+                              <p className="truncate font-semibold text-ink">
+                                u/{u.username}
+                              </p>
+                              {u.displayName && (
+                                <p className="truncate text-xs text-ink-muted">
+                                  {u.displayName}
+                                </p>
+                              )}
+                            </div>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="px-3 py-2 text-xs text-ink-muted">
+                      No users matching &ldquo;{trimmedQuery}&rdquo;.
+                    </p>
+                  )}
+                </div>
               )}
             </div>
           )}

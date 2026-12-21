@@ -46,6 +46,8 @@ export const authApi = {
   refresh: refreshSession,
   me: () => apiRequest("/users/me"),
   getUserById: (id) => apiRequest(`/users/${enc(id)}`, { auth: false }),
+  searchUsers: ({ q, limit = 5, after } = {}) =>
+    apiRequest(`/users/search${query({ q, limit, after })}`, { auth: false }),
 };
 
 /* --------------------------------- posts -------------------------------- */
@@ -99,7 +101,6 @@ export const commentsApi = {
     apiRequest(`/comments/${enc(id)}/vote`, { method: "PUT", body: { value } }),
 };
 
-/* ------------------------------ communities ----------------------------- */
 /* ------------------------------ communities ----------------------------- */
 const unwrapCommunity = (data) => data?.community ?? data;
 
