@@ -1,5 +1,6 @@
 import Comment from "../models/Comment.js";
 import Post from "../models/Post.js";
+import CommunityMember from "../models/CommunityMember.js";
 import { sendResponse } from "../utils/apiResponse.js";
 import { applyVote } from "../utils/voting.js";
 import { paginate } from "../utils/pagination.js";
@@ -12,6 +13,13 @@ export async function createComment(req, res) {
 
     if (!(await Post.exists({ _id: postId, deletedBy: null })))
         return sendResponse(res, 404, null, "post does not exist or was deleted");
+    
+    const post = await Post.findOne({ _id: postId, deletedBy: null }).select("community");
+    if (!post)
+    return sendResponse(res, 404, null, "post does not exist or was deleted");
+
+    if (!(await CommunityMember.exists({ user: req.user.id, community: post.community })))
+    return sendResponse(res, 403, null, "you must join this community to comment");
 
 
     if (parent && !(await Comment.exists({ _id: parent, post: postId })))

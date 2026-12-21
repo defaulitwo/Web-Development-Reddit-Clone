@@ -1,6 +1,7 @@
 import Post from "../models/Post.js";
 import Comment from "../models/Comment.js";
 import Community from "../models/Community.js";
+import CommunityMember from "../models/CommunityMember.js";
 import { sendResponse } from "../utils/apiResponse.js";
 import { applyVote } from "../utils/voting.js";
 import { paginate } from "../utils/pagination.js";
@@ -11,6 +12,9 @@ export async function createPost(req, res) {
 
     if (!(await Community.exists({ _id: community, isDeleted: false })))
         return sendResponse(res, 404, null, "community does not exist");
+
+    if (!(await CommunityMember.exists({ user: req.user.id, community })))
+        return sendResponse(res, 403, null, "you must join the community to create a post");
 
     const post = await Post.create({ title, body, community, author: req.user.id });
     return sendResponse(res, 201, post);
