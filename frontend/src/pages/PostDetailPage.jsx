@@ -327,14 +327,29 @@ export default function PostDetailPage() {
 
     try {
       await commentsApi.remove(commentId);
+      const target = comments.find((c) => idOf(c) === commentId);
+      const isCommentAuthor =
+        Boolean(user) &&
+        target &&
+        (String(idOf(target.author)) === String(user.id) ||
+          (target.author?.username || "").toLowerCase() ===
+          String(user.username || "").toLowerCase());
+      const deletedBy = isCommentAuthor ? "author" : "moderator";
       updateLiveComments((prev) =>
         prev.map((c) =>
           idOf(c) === commentId
-            ? { ...c, body: "[deleted]", deletedBy: "author" }
+            ? {
+              ...c,
+              body: isCommentAuthor ? "[deleted]" : "[removed]",
+              deletedBy,
+            }
             : c,
         ),
       );
-      notify("Comment deleted.", "info");
+      notify(
+        isCommentAuthor ? "Comment deleted." : "Comment removed by moderator.",
+        "info",
+      );
     } catch (err) {
       notify(err?.message || "Could not delete comment.", "error");
     }
@@ -403,8 +418,9 @@ export default function PostDetailPage() {
   const isModerator =
     Boolean(user) &&
     !isDeleted &&
-    Array.isArray(resolvedCommunity?.moderators) &&
-    resolvedCommunity.moderators.some((modId) => String(idOf(modId)) === String(user.id));
+    (String(idOf(resolvedCommunity?.creator)) === String(user.id) ||
+      (Array.isArray(resolvedCommunity?.moderators) &&
+        resolvedCommunity.moderators.some((modId) => String(idOf(modId)) === String(user.id))));
   const canDelete = isAuthor || isModerator;
   const userVote = getVote("Post", idOf(post));
 
@@ -658,6 +674,7 @@ export default function PostDetailPage() {
       <CommentThread
         tree={commentTree}
         postDeleted={isDeleted}
+        isModerator={isModerator}
         onReply={handleAddComment}
         onEdit={handleEditComment}
         onDelete={handleDeleteComment}

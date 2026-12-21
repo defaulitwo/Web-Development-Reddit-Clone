@@ -11,6 +11,7 @@ function CommentNode({
   node,
   depth = 0,
   postDeleted = false,
+  isModerator = false,
   onReply,
   onEdit,
   onDelete,
@@ -19,7 +20,8 @@ function CommentNode({
   const { user, getVote, openAuthModal } = useApp();
   const commentId = idOf(node);
   const userVote = getVote("Comment", commentId);
-  const isDeleted = Boolean(node.deletedBy) || node.body === "[deleted]";
+  const isDeleted =
+    Boolean(node.deletedBy) || node.body === "[deleted]" || node.body === "[removed]";
   const authorName = node.author?.username || "user";
   const isAuthor =
     Boolean(user) &&
@@ -162,7 +164,11 @@ function CommentNode({
                       : "mt-1 whitespace-pre-line text-[14px] leading-relaxed text-ink"
                   }
                 >
-                  {isDeleted ? "[deleted]" : node.body}
+                  {isDeleted
+                    ? node.deletedBy === "moderator"
+                      ? "[removed by moderator]"
+                      : "[deleted by author]"
+                    : node.body}
                 </p>
               )}
 
@@ -195,27 +201,28 @@ function CommentNode({
                   )}
 
                   {isAuthor && !postDeleted && (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setEditBody(node.body || "");
-                          setEditOpen(true);
-                        }}
-                        className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold text-ink-soft transition-colors hover:bg-hover hover:text-ink"
-                      >
-                        <EditIcon className="h-3.5 w-3.5" />
-                        <span>Edit</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => onDelete(commentId)}
-                        className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold text-ink-soft transition-colors hover:bg-red-500/10 hover:text-red-500"
-                      >
-                        <TrashIcon className="h-3.5 w-3.5" />
-                        <span>Delete</span>
-                      </button>
-                    </>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditBody(node.body || "");
+                        setEditOpen(true);
+                      }}
+                      className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold text-ink-soft transition-colors hover:bg-hover hover:text-ink"
+                    >
+                      <EditIcon className="h-3.5 w-3.5" />
+                      <span>Edit</span>
+                    </button>
+                  )}
+
+                  {(isAuthor || isModerator) && !isDeleted && !postDeleted && (
+                    <button
+                      type="button"
+                      onClick={() => onDelete(commentId)}
+                      className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold text-ink-soft transition-colors hover:bg-red-500/10 hover:text-red-500"
+                    >
+                      <TrashIcon className="h-3.5 w-3.5" />
+                      <span>Delete</span>
+                    </button>
                   )}
                 </div>
               )}
@@ -263,6 +270,7 @@ function CommentNode({
                       node={child}
                       depth={depth + 1}
                       postDeleted={postDeleted}
+                      isModerator={isModerator}
                       onReply={onReply}
                       onEdit={onEdit}
                       onDelete={onDelete}
@@ -282,6 +290,7 @@ function CommentNode({
 export default function CommentThread({
   tree = [],
   postDeleted = false,
+  isModerator = false,
   onReply,
   onEdit,
   onDelete,
@@ -306,6 +315,7 @@ export default function CommentThread({
           node={node}
           depth={0}
           postDeleted={postDeleted}
+          isModerator={isModerator}
           onReply={onReply}
           onEdit={onEdit}
           onDelete={onDelete}

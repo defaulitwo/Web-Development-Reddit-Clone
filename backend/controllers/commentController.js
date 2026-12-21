@@ -4,6 +4,7 @@ import CommunityMember from "../models/CommunityMember.js";
 import { sendResponse } from "../utils/apiResponse.js";
 import { applyVote } from "../utils/voting.js";
 import { paginate } from "../utils/pagination.js";
+import Community from "../models/Community.js";
 
 // POST /api/posts/:postId/comments    body: { body, parent? }
 // parent = id of the comment being replied to
@@ -13,13 +14,13 @@ export async function createComment(req, res) {
 
     if (!(await Post.exists({ _id: postId, deletedBy: null })))
         return sendResponse(res, 404, null, "post does not exist or was deleted");
-    
+
     const post = await Post.findOne({ _id: postId, deletedBy: null }).select("community");
     if (!post)
-    return sendResponse(res, 404, null, "post does not exist or was deleted");
+        return sendResponse(res, 404, null, "post does not exist or was deleted");
 
     if (!(await CommunityMember.exists({ user: req.user.id, community: post.community })))
-    return sendResponse(res, 403, null, "you must join this community to comment");
+        return sendResponse(res, 403, null, "you must join this community to comment");
 
 
     if (parent && !(await Comment.exists({ _id: parent, post: postId })))
@@ -86,12 +87,25 @@ export async function updateComment(req, res) {
 export async function deleteComment(req, res) {
     const comment = await Comment.findById(req.params.id);
     if (!comment) return sendResponse(res, 404);
-    if (comment.author.toString() !== req.user.id) return sendResponse(res, 403);
-
     if (comment.deletedBy) return sendResponse(res, 400, null, "comment already deleted");
 
-    comment.body = "[deleted]";
-    comment.deletedBy = "author";
+    const isAuthor = comment.author.toString() === req.user.id;
+    let isModerator = false;
+
+    if (!isAuthor) {
+        const post = await Post.findById(comment.post);
+        const community = post ? await Community.findById(post.community) : null;
+        isModerator = Boolean(
+            community &&
+            (community.creator.toString() === req.user.id ||
+                community.moderators.some((id) => id.toString() === req.user.id))
+        );
+    }
+
+    if (!isAuthor && !isModerator) return sendResponse(res, 403);
+
+    comment.body = isAuthor ? "[deleted]" : "[removed]";
+    comment.deletedBy = isAuthor ? "author" : "moderator";
     await comment.save();
 
     return sendResponse(res, 200);
