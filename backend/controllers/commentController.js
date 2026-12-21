@@ -34,10 +34,9 @@ export async function getComments(req, res) {
     const filter = {
         post: req.params.postId
     };
-
     const sort = req.query.sort === "top"
-        ? { score: -1, createdAt: 1 }
-        : { createdAt: 1 };
+        ? { score: -1, createdAt: 1, _id: -1 }
+        : { createdAt: 1, _id: 1 };
 
     const result = await paginate(Comment, filter, req.query, {
         sort,
@@ -80,7 +79,7 @@ export async function deleteComment(req, res) {
     const comment = await Comment.findById(req.params.id);
     if (!comment) return sendResponse(res, 404);
     if (comment.author.toString() !== req.user.id) return sendResponse(res, 403);
-    
+
     if (comment.deletedBy) return sendResponse(res, 400, null, "comment already deleted");
 
     comment.body = "[deleted]";
@@ -97,14 +96,14 @@ export async function voteComment(req, res) {
         return sendResponse(res, 400, null, "value must be 1, -1 or 0");
 
     const comment = await Comment.findById(req.params.id);
-     if (!comment) return sendResponse(res, 404, null, "comment not found");
-     if (comment.deletedBy) return sendResponse(res,400,null,"cannot vote on a deleted comment");  // Prevent voting on deleted comments
-    
-     const post = await Post.findById(comment.post);
-     if (!post || post.deletedBy) return sendResponse(res,400,null,"cannot vote on a comment under a deleted post"); // Prevent voting on comments under deleted posts
-   
-    const result = await applyVote(Comment,"Comment",req.params.id,req.user.id,value);
+    if (!comment) return sendResponse(res, 404, null, "comment not found");
+    if (comment.deletedBy) return sendResponse(res, 400, null, "cannot vote on a deleted comment");  // Prevent voting on deleted comments
+
+    const post = await Post.findById(comment.post);
+    if (!post || post.deletedBy) return sendResponse(res, 400, null, "cannot vote on a comment under a deleted post"); // Prevent voting on comments under deleted posts
+
+    const result = await applyVote(Comment, "Comment", req.params.id, req.user.id, value);
     if (!result) return sendResponse(res, 404, null, "comment not found");
 
-    return sendResponse(res, 200, { score: result.score,value: req.body.value });
+    return sendResponse(res, 200, { score: result.score, value: req.body.value });
 }

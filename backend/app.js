@@ -5,9 +5,10 @@ import userRoutes from "./routes/userRoutes.js";
 import authRoutes from "./routes/authRoutes.js"
 import communityRoutes from "./routes/communityRoutes.js"
 import profileRoutes from "./routes/profileRoutes.js"
-import {errorHandler} from "./middleware/errorHandler.js"
+import { errorHandler } from "./middleware/errorHandler.js"
 import postRoutes from "./routes/postRoutes.js";
 import commentRoutes from "./routes/commentRoutes.js";
+import aiRoutes from "./routes/aiRoutes.js";
 
 const app = express();
 
@@ -38,6 +39,9 @@ app.use("/api/profile", profileRoutes);
 app.use("/api/posts", postRoutes);
 
 app.use("/api/comments", commentRoutes);
+
+app.use("/api/ai", aiRoutes);
+
 // End routes
 
 app.use(errorHandler)

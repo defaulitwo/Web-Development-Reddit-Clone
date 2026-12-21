@@ -3,7 +3,7 @@ import Profile from "../models/Profile.js";
 import Community from "../models/Community.js";
 import CommunityMember from "../models/CommunityMember.js";
 import Post from "../models/Post.js";
-
+import Comment from "../models/Comment.js";
 import { sendResponse } from "../utils/apiResponse.js";
 import { paginate } from "../utils/pagination.js";
 
@@ -218,5 +218,36 @@ export async function get_user_posts(req, res) {
         200,
         result,
         "your posts retrieved successfully"
+    );
+}
+
+export async function get_user_comments(req, res) {
+    const userId = req.user.id;
+
+    const result = await paginate(
+        Comment,
+        {
+            author: userId,
+            deletedBy: null,
+        },
+        req.query,
+        {
+            sort: { createdAt: -1, _id: -1 },
+            populate: [
+                { path: "author", select: "username" },
+                {
+                    path: "post",
+                    select: "title community deletedBy",
+                    populate: { path: "community", select: "name lowername icon" },
+                },
+            ],
+        }
+    );
+
+    return sendResponse(
+        res,
+        200,
+        result,
+        "your comments retrieved successfully"
     );
 }

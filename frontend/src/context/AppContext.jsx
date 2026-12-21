@@ -13,6 +13,7 @@ const DEFAULT_PAGE_CONTEXT = {
   community: null,
   post: null,
   onFocusComment: null,
+  onVotePost: null,
   profileUser: null,
   profileData: null,
   isOwnProfile: false,

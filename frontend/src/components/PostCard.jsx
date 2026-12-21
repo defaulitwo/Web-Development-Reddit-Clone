@@ -7,6 +7,7 @@ import { communityPath, idOf, postPath, userPath } from "../utils/helpers.js";
 import Avatar from "./Avatar.jsx";
 import { CommentIcon, EditIcon, TrashIcon } from "./Icons.jsx";
 import VoteControls from "./VoteControls.jsx";
+import { PostSummaryPanel, SummarizeButton, usePostSummary, } from "./PostSummarySection.jsx";
 
 export default function PostCard({
   post,
@@ -50,7 +51,7 @@ export default function PostCard({
   const [editTitle, setEditTitle] = useState(post?.title || "");
   const [editBody, setEditBody] = useState(post?.body || "");
   const [saving, setSaving] = useState(false);
-
+  const summaryCtrl = usePostSummary(post);
   const handleVote = async (nextValue) => {
     try {
       const result = await castPostVote(post, nextValue);
@@ -216,6 +217,13 @@ export default function PostCard({
           <span>{compactNumber(post.commentCount || 0)}</span>
         </Link>
 
+        <SummarizeButton
+          open={summaryCtrl.open}
+          loading={summaryCtrl.loading}
+          disabled={isDeleted}
+          onClick={summaryCtrl.toggleSummarize}
+        />
+
         {isAuthor && !editing && (
           <button
             type="button"
@@ -244,6 +252,12 @@ export default function PostCard({
           </button>
         )}
       </div>
+      <PostSummaryPanel
+        open={summaryCtrl.open}
+        loading={summaryCtrl.loading}
+        summary={summaryCtrl.summary}
+        onClose={() => summaryCtrl.setOpen(false)}
+      />
     </article>
   );
 }

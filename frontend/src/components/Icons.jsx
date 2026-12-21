@@ -205,3 +205,22 @@ export function MoonIcon({ className = "w-5 h-5" }) {
     </svg>
   );
 }
+
+export function SparklesIcon({ className = "w-4 h-4" }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">
+      <path d="M11.18 2.42a.85.85 0 0 1 1.64 0l1.36 4.54a2.5 2.5 0 0 0 1.68 1.68l4.54 1.36a.85.85 0 0 1 0 1.64l-4.54 1.36a2.5 2.5 0 0 0-1.68 1.68l-1.36 4.54a.85.85 0 0 1-1.64 0l-1.36-4.54a2.5 2.5 0 0 0-1.68-1.68L3.6 11.64a.85.85 0 0 1 0-1.64l4.54-1.36a2.5 2.5 0 0 0 1.68-1.68l1.36-4.54ZM19 16.25a.6.6 0 0 1 1.14 0l.56 1.68a1 1 0 0 0 .63.63l1.68.56a.6.6 0 0 1 0 1.14l-1.68.56a1 1 0 0 0-.63.63l-.56 1.68a.6.6 0 0 1-1.14 0l-.56-1.68a1 1 0 0 0-.63-.63l-1.68-.56a.6.6 0 0 1 0-1.14l1.68-.56a1 1 0 0 0 .63-.63l.56-1.68Z" />
+    </svg>
+  );
+}
+
+export function UsersIcon({ className = "w-4 h-4" }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
+      <circle cx="9" cy="8" r="3.5" />
+      <path d="M2.5 19.5a6.5 6.5 0 0 1 13 0" />
+      <circle cx="17.5" cy="9" r="2.5" />
+      <path d="M18 14.5a5 5 0 0 1 4 4.9" />
+    </svg>
+  );
+}

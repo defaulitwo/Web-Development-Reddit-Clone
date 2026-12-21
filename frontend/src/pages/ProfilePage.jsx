@@ -1,18 +1,29 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { asList, postsApi, profileApi } from "../api/services.js";
 import Avatar from "../components/Avatar.jsx";
 import {
   ChevronDownIcon,
   ClockIcon,
+  CommentIcon,
   EditIcon,
   FilterIcon,
   PlusIcon,
   RocketLogoIcon,
+  UsersIcon,
 } from "../components/Icons.jsx";
 import PostCard from "../components/PostCard.jsx";
+import VoteControls from "../components/VoteControls.jsx";
 import { useApp } from "../context/useApp.js";
-import { cn, idOf, isHttpUrl } from "../utils/helpers.js";
+import { useInfiniteScroll } from "../hooks/useInfiniteScroll.js";
+import { pluralize, shortTimeAgo } from "../utils/format.js";
+import {
+  cn,
+  communityPath,
+  idOf,
+  isHttpUrl,
+  postPath,
+} from "../utils/helpers.js";
 
 export default function ProfilePage() {
   const { username: paramUsername } = useParams();
@@ -20,6 +31,8 @@ export default function ProfilePage() {
     user,
     myProfile,
     setMyProfile,
+    getVote,
+    castCommentVote,
     searchQuery,
     setPageContext,
     feedVersion,
@@ -32,15 +45,18 @@ export default function ProfilePage() {
   const isOwnProfile =
     Boolean(user) && user.username?.toLowerCase() === targetUsername;
 
+  const [activeTab, setActiveTab] = useState("posts"); // "posts" | "comments" | "communities"
   const [sort, setSort] = useState("new");
   const [filterOpen, setFilterOpen] = useState(false);
   const [apiState, setApiState] = useState({
     key: "",
     profileUser: null,
     profileData: null,
-    posts: [],
+    items: [],
+    nextCursor: null,
     notFound: false,
   });
+  const [loadingMore, setLoadingMore] = useState(false);
   const [localOverride, setLocalOverride] = useState(null);
 
   // Edit profile form (PUT /api/profile/me)
@@ -63,7 +79,16 @@ export default function ProfilePage() {
     return () => document.removeEventListener("mousedown", onPointerDown);
   }, []);
 
-  const queryKey = `${targetUsername}:${isOwnProfile}:${feedVersion}`;
+  const fetchTab = useCallback(
+    (after) => {
+      if (activeTab === "communities") return profileApi.myCommunities({ limit: 12, after });
+      if (activeTab === "comments") return profileApi.myComments({ limit: 12, after });
+      return profileApi.myPosts({ limit: 12, after });
+    },
+    [activeTab],
+  );
+
+  const queryKey = `${targetUsername}:${isOwnProfile}:${activeTab}:${feedVersion}`;
 
   useEffect(() => {
     if (!targetUsername) return undefined;
@@ -87,29 +112,34 @@ export default function ProfilePage() {
         if (err?.status === 404) notFound = true;
       }
 
-      let authoredPosts = [];
-      if (!notFound) {
-        if (isOwnProfile && user) {
-          try {
-            const myPostsRes = await profileApi.myPosts({ limit: 50 });
-            authoredPosts = asList(myPostsRes).map((p) => ({
-              ...p,
-              author: p.author?.username
-                ? p.author
-                : { _id: user.id, username: user.username },
-            }));
-          } catch {
-            authoredPosts = [];
-          }
-        } else {
-          try {
-            const feed = await postsApi.list({ sort: "new", limit: 100 });
-            authoredPosts = asList(feed).filter(
-              (p) => (p.author?.username || "").toLowerCase() === targetUsername,
-            );
-          } catch {
-            authoredPosts = [];
-          }
+      let items = [];
+      let nextCursor = null;
+
+      if (!notFound && isOwnProfile && user) {
+        try {
+          const page = await fetchTab(undefined);
+          items = asList(page).map((item) =>
+            activeTab === "posts"
+              ? {
+                ...item,
+                author: item.author?.username
+                  ? item.author
+                  : { _id: user.id, username: user.username },
+              }
+              : item,
+          );
+          nextCursor = page?.pagination?.hasNextPage ? page.pagination.after : null;
+        } catch {
+          items = [];
+        }
+      } else if (!notFound && activeTab === "posts") {
+        try {
+          const feed = await postsApi.list({ sort: "new", limit: 50 });
+          items = asList(feed).filter(
+            (p) => (p.author?.username || "").toLowerCase() === targetUsername,
+          );
+        } catch {
+          items = [];
         }
       }
 
@@ -118,7 +148,8 @@ export default function ProfilePage() {
         key: queryKey,
         profileUser: pUser,
         profileData: pData,
-        posts: authoredPosts,
+        items,
+        nextCursor,
         notFound,
       });
     }
@@ -127,12 +158,47 @@ export default function ProfilePage() {
     return () => {
       active = false;
     };
-  }, [isOwnProfile, myProfile, queryKey, targetUsername, user]);
+  }, [activeTab, fetchTab, isOwnProfile, myProfile, queryKey, targetUsername, user]);
 
   const loading = Boolean(targetUsername) && apiState.key !== queryKey;
+  const nextCursor = apiState.key === queryKey ? apiState.nextCursor : null;
   const profileUser = apiState.profileUser;
   const profileData =
     localOverride?.key === queryKey ? localOverride.data : apiState.profileData;
+
+  const handleLoadMore = useCallback(async () => {
+    if (!nextCursor || !isOwnProfile || loadingMore) return;
+    setLoadingMore(true);
+    try {
+      const page = await fetchTab(nextCursor);
+      const more = asList(page).map((item) =>
+        activeTab === "posts"
+          ? {
+            ...item,
+            author: item.author?.username
+              ? item.author
+              : { _id: user.id, username: user.username },
+          }
+          : item,
+      );
+      setApiState((prev) => {
+        const seen = new Set(prev.items.map((x) => idOf(x)));
+        return {
+          ...prev,
+          items: [...prev.items, ...more.filter((x) => !seen.has(idOf(x)))],
+          nextCursor: page?.pagination?.hasNextPage ? page.pagination.after : null,
+        };
+      });
+    } finally {
+      setLoadingMore(false);
+    }
+  }, [activeTab, fetchTab, isOwnProfile, loadingMore, nextCursor, user]);
+
+  const sentinelRef = useInfiniteScroll({
+    hasMore: Boolean(nextCursor) && !searchQuery.trim(),
+    loading: loading || loadingMore,
+    onLoadMore: handleLoadMore,
+  });
 
   const openEditor = useCallback(() => {
     setDisplayName(profileData?.displayName || "");
@@ -150,10 +216,19 @@ export default function ProfilePage() {
       profileData,
       isOwnProfile,
       sort,
-      onSortChange: setSort,
+      onSortChange: activeTab === "communities" ? null : setSort,
       onEditProfile: isOwnProfile ? openEditor : null,
     });
-  }, [isOwnProfile, openEditor, profileData, profileUser, setPageContext, sort, targetUsername]);
+  }, [
+    activeTab,
+    isOwnProfile,
+    openEditor,
+    profileData,
+    profileUser,
+    setPageContext,
+    sort,
+    targetUsername,
+  ]);
 
   const handleSaveProfile = async (event) => {
     event.preventDefault();
@@ -192,22 +267,23 @@ export default function ProfilePage() {
     }
   };
 
-  const visiblePosts = useMemo(() => {
+  const visibleItems = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     const filtered = q
-      ? apiState.posts.filter(
-          (p) =>
-            (p.title || "").toLowerCase().includes(q) ||
-            (p.body || "").toLowerCase().includes(q),
-        )
-      : apiState.posts;
+      ? apiState.items.filter((item) =>
+        `${item.title || ""} ${item.body || ""} ${item.name || ""} ${item.description || ""}`
+          .toLowerCase()
+          .includes(q),
+      )
+      : apiState.items;
 
+    if (activeTab === "communities") return filtered;
     return [...filtered].sort((a, b) =>
       sort === "top"
         ? (Number(b.score) || 0) - (Number(a.score) || 0)
         : new Date(b.createdAt || 0) - new Date(a.createdAt || 0),
     );
-  }, [apiState.posts, searchQuery, sort]);
+  }, [activeTab, apiState.items, searchQuery, sort]);
 
   if (!targetUsername) {
     return (
@@ -238,7 +314,7 @@ export default function ProfilePage() {
 
   return (
     <div>
-      {/* Overlapping Avatar + u/user_name + Filter matching Prototype Frame 9 */}
+      {/* Overlapping Avatar + u/user_name + Tabs & Filter */}
       <div className="mb-5">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <Avatar
@@ -379,90 +455,192 @@ export default function ProfilePage() {
           </form>
         )}
 
-        {/* Inline Filter Trigger matching Frame 9 */}
-        <div ref={filterRef} className="relative mt-4 inline-block">
-          <button
-            type="button"
-            onClick={() => setFilterOpen((prev) => !prev)}
-            className="inline-flex items-center gap-2 rounded-full px-2.5 py-1.5 text-sm font-semibold text-ink transition-colors hover:bg-surface"
-          >
-            <FilterIcon className="h-4 w-4 text-ink-soft" />
-            <span>Filter</span>
-            <span className="text-xs font-bold text-reddit">
-              · {sort === "top" ? "Best" : "New"}
-            </span>
-            <ChevronDownIcon className="h-3.5 w-3.5 text-ink-muted" />
-          </button>
+        {/* Profile Tabs (Posts / Comments / Communities) */}
+        {isOwnProfile && (
+          <div className="mt-4 flex flex-wrap items-center gap-1.5">
+            {["posts", "comments", "communities"].map((tab) => (
+              <button
+                key={tab}
+                type="button"
+                onClick={() => setActiveTab(tab)}
+                className={cn(
+                  "rounded-full px-4 py-1.5 text-xs font-bold capitalize transition-colors",
+                  activeTab === tab
+                    ? "bg-reddit text-white"
+                    : "bg-surface text-ink-soft hover:bg-hover hover:text-ink",
+                )}
+              >
+                {tab}
+              </button>
+            ))}
+          </div>
+        )}
 
-          {filterOpen && (
-            <div className="absolute left-0 z-30 mt-1 w-36 rounded-xl border border-line bg-surface p-1 shadow-pop animate-pop-in">
-              <button
-                type="button"
-                onClick={() => {
-                  setSort("top");
-                  setFilterOpen(false);
-                }}
-                className={cn(
-                  "flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm",
-                  sort === "top"
-                    ? "bg-reddit/12 font-bold text-reddit"
-                    : "font-medium text-ink hover:bg-hover",
-                )}
-              >
-                <RocketLogoIcon className="h-4 w-4" />
-                <span>Best</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setSort("new");
-                  setFilterOpen(false);
-                }}
-                className={cn(
-                  "flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm",
-                  sort === "new"
-                    ? "bg-reddit/12 font-bold text-reddit"
-                    : "font-medium text-ink hover:bg-hover",
-                )}
-              >
-                <ClockIcon className="h-4 w-4" />
-                <span>New</span>
-              </button>
-            </div>
-          )}
-        </div>
+        {/* Inline Filter Trigger */}
+        {activeTab !== "communities" && (
+          <div ref={filterRef} className="relative mt-4 inline-block">
+            <button
+              type="button"
+              onClick={() => setFilterOpen((prev) => !prev)}
+              className="inline-flex items-center gap-2 rounded-full px-2.5 py-1.5 text-sm font-semibold text-ink transition-colors hover:bg-surface"
+            >
+              <FilterIcon className="h-4 w-4 text-ink-soft" />
+              <span>Filter</span>
+              <span className="text-xs font-bold text-reddit">
+                · {sort === "top" ? "Best" : "New"}
+              </span>
+              <ChevronDownIcon className="h-3.5 w-3.5 text-ink-muted" />
+            </button>
+
+            {filterOpen && (
+              <div className="absolute left-0 z-30 mt-1 w-36 rounded-xl border border-line bg-surface p-1 shadow-pop animate-pop-in">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSort("top");
+                    setFilterOpen(false);
+                  }}
+                  className={cn(
+                    "flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm",
+                    sort === "top"
+                      ? "bg-reddit/12 font-bold text-reddit"
+                      : "font-medium text-ink hover:bg-hover",
+                  )}
+                >
+                  <RocketLogoIcon className="h-4 w-4" />
+                  <span>Best</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSort("new");
+                    setFilterOpen(false);
+                  }}
+                  className={cn(
+                    "flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm",
+                    sort === "new"
+                      ? "bg-reddit/12 font-bold text-reddit"
+                      : "font-medium text-ink hover:bg-hover",
+                  )}
+                >
+                  <ClockIcon className="h-4 w-4" />
+                  <span>New</span>
+                </button>
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
-      {/* Authored Posts List */}
+      {/* Tab Content */}
       {loading ? (
         <div className="animate-pulse rounded-2xl border border-line bg-surface p-6">
           <div className="mb-3 h-5 w-1/2 rounded bg-elevated" />
           <div className="h-14 w-full rounded bg-elevated" />
         </div>
-      ) : visiblePosts.length > 0 ? (
+      ) : visibleItems.length > 0 ? (
         <div className="space-y-4">
-          {visiblePosts.map((post) => (
-            <PostCard
-              key={idOf(post)}
-              post={post}
-              showCommunity={false}
-              onPostUpdated={(updated) =>
-                setApiState((prev) => ({
-                  ...prev,
-                  posts: prev.posts.map((p) =>
-                    idOf(p) === idOf(updated) ? { ...p, ...updated } : p,
-                  ),
-                }))
-              }
-            />
-          ))}
+          {activeTab === "posts" &&
+            visibleItems.map((post) => (
+              <PostCard
+                key={idOf(post)}
+                post={post}
+                showCommunity
+                onPostUpdated={(updated) =>
+                  setApiState((prev) => ({
+                    ...prev,
+                    items: prev.items.map((p) =>
+                      idOf(p) === idOf(updated) ? { ...p, ...updated } : p,
+                    ),
+                  }))
+                }
+              />
+            ))}
+
+          {activeTab === "comments" &&
+            visibleItems.map((comment) => {
+              const cid = idOf(comment);
+              const parentPost = comment.post;
+              const commName = parentPost?.community?.name || "community";
+              const target = parentPost ? `${postPath(parentPost)}#comments` : "#";
+
+              return (
+                <article
+                  key={cid}
+                  className="rounded-2xl border border-line bg-surface p-5 shadow-card"
+                >
+                  <div className="mb-1.5 flex flex-wrap items-center gap-1.5 text-xs text-ink-muted">
+                    <CommentIcon className="h-3.5 w-3.5 text-ink-soft" />
+                    <Link to={target} className="font-bold text-ink hover:text-reddit">
+                      {parentPost?.title || "Post"}
+                    </Link>
+                    <span>
+                      · c/{commName} · {shortTimeAgo(comment.createdAt)}
+                    </span>
+                  </div>
+
+                  <Link to={target} className="block whitespace-pre-line text-sm text-ink">
+                    {comment.body}
+                  </Link>
+
+                  <div className="mt-2.5">
+                    <VoteControls
+                      size="sm"
+                      score={comment.score}
+                      userVote={getVote("Comment", cid)}
+                      disabled={Boolean(parentPost?.deletedBy)}
+                      onVote={async (val) => {
+                        const res = await castCommentVote(comment, val);
+                        if (res) {
+                          setApiState((prev) => ({
+                            ...prev,
+                            items: prev.items.map((c) =>
+                              idOf(c) === cid ? { ...c, score: res.score } : c,
+                            ),
+                          }));
+                        }
+                      }}
+                    />
+                  </div>
+                </article>
+              );
+            })}
+
+          {activeTab === "communities" &&
+            visibleItems.map((comm) => (
+              <Link
+                key={idOf(comm)}
+                to={communityPath(comm.name)}
+                className="flex items-center gap-3.5 rounded-2xl border border-line bg-surface p-4 shadow-card transition-colors hover:border-ink-muted/50"
+              >
+                <Avatar name={comm.name} src={comm.icon} size="lg" />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-bold text-ink">c/{comm.name}</p>
+                  <p className="inline-flex items-center gap-1 text-xs text-ink-muted">
+                    <UsersIcon className="h-3.5 w-3.5" />
+                    <span>{pluralize(comm.membercount || 1, "member")}</span>
+                  </p>
+                  {comm.description && (
+                    <p className="mt-1 line-clamp-1 text-xs text-ink-soft">
+                      {comm.description}
+                    </p>
+                  )}
+                </div>
+              </Link>
+            ))}
+
+          {nextCursor && !searchQuery.trim() && (
+            <div ref={sentinelRef} className="py-3 text-center text-xs text-ink-muted">
+              {loadingMore ? "Loading more..." : ""}
+            </div>
+          )}
         </div>
       ) : (
         <div className="rounded-2xl border border-line bg-surface p-8 text-center shadow-card">
           <p className="font-serif text-lg font-bold text-ink">
-            No posts published yet
+            No {activeTab} yet
           </p>
-          {isOwnProfile && (
+          {isOwnProfile && activeTab === "posts" && (
             <button
               type="button"
               onClick={() => openQuickPostModal("")}

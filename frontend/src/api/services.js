@@ -61,10 +61,17 @@ export const postsApi = {
   remove: (id) => apiRequest(`/posts/${enc(id)}`, { method: "DELETE" }),
   vote: (id, value) =>
     apiRequest(`/posts/${enc(id)}/vote`, { method: "PUT", body: { value } }),
+  summarize: (id) =>
+    apiRequest(`/ai/posts/${enc(id)}/summarize`, { method: "POST", auth: false }),
 };
 
 /* ------------------------------- comments ------------------------------- */
 export const commentsApi = {
+  list: (postId, { sort = "new", limit = 15, after } = {}) =>
+    apiRequest(
+      `/posts/${enc(postId)}/comments${query({ sort, limit, after })}`,
+      { auth: false },
+    ),
   // Fetches all pages of comments for a post so nested trees render completely.
   async listAll(postId, { sort = "new", maxPages = 10 } = {}) {
     const all = [];
@@ -135,4 +142,6 @@ export const profileApi = {
     apiRequest(`/profile/me/communities${query({ limit, after })}`),
   myPosts: ({ limit = 25, after } = {}) =>
     apiRequest(`/profile/me/posts${query({ limit, after })}`),
+  myComments: ({ limit = 15, after } = {}) =>
+    apiRequest(`/profile/me/comments${query({ limit, after })}`),
 };

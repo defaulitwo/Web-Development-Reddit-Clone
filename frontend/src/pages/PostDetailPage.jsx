@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
-import { commentsApi, postsApi } from "../api/services.js";
+import { asList, commentsApi, postsApi } from "../api/services.js";
 import Avatar from "../components/Avatar.jsx";
 import CommentThread from "../components/CommentThread.jsx";
 import {
@@ -10,8 +10,14 @@ import {
   RocketLogoIcon,
   TrashIcon,
 } from "../components/Icons.jsx";
+import {
+  PostSummaryPanel,
+  SummarizeButton,
+  usePostSummary,
+} from "../components/PostSummarySection.jsx";
 import VoteControls from "../components/VoteControls.jsx";
 import { useApp } from "../context/useApp.js";
+import { useInfiniteScroll } from "../hooks/useInfiniteScroll.js";
 import { compactNumber, timeAgo } from "../utils/format.js";
 import {
   buildCommentTree,
@@ -39,13 +45,18 @@ export default function PostDetailPage() {
     notify,
   } = useApp();
 
+  const [commentSort, setCommentSort] = useState("best");
+  const backendSort = commentSort === "best" ? "top" : "new";
+  const queryKey = `${postId}:${backendSort}`;
+
   const [apiState, setApiState] = useState({
     key: "",
     post: null,
     comments: [],
+    nextCursor: null,
     error: "",
   });
-  const [commentSort, setCommentSort] = useState("best");
+  const [loadingMoreComments, setLoadingMoreComments] = useState(false);
 
   // "Join the conversation" composer
   const [commentDraft, setCommentDraft] = useState("");
@@ -73,26 +84,30 @@ export default function PostDetailPage() {
 
     Promise.all([
       postsApi.get(postId),
-      commentsApi.listAll(postId, { sort: commentSort === "best" ? "top" : "new" }),
+      commentsApi.list(postId, { sort: backendSort, limit: 15 }),
     ])
-      .then(([fetchedPost, fetchedComments]) => {
+      .then(([fetchedPost, commentData]) => {
         if (!active) return;
         if (fetchedPost?.community?.name) {
           rememberCommunities([fetchedPost.community]);
         }
         setApiState({
-          key: postId,
+          key: queryKey,
           post: fetchedPost,
-          comments: fetchedComments,
+          comments: asList(commentData),
+          nextCursor: commentData?.pagination?.hasNextPage
+            ? commentData.pagination.after
+            : null,
           error: "",
         });
       })
       .catch((err) => {
         if (!active) return;
         setApiState({
-          key: postId,
+          key: queryKey,
           post: null,
           comments: [],
+          nextCursor: null,
           error: err?.message || "Could not load this post.",
         });
       });
@@ -100,12 +115,43 @@ export default function PostDetailPage() {
     return () => {
       active = false;
     };
-  }, [commentSort, postId, rememberCommunities]);
+  }, [backendSort, postId, queryKey, rememberCommunities]);
 
-  const loading = apiState.key !== postId;
+  const loading = apiState.key !== queryKey && !apiState.post;
   const post = apiState.post;
   const comments = apiState.comments;
-  const error = apiState.key === postId ? apiState.error : "";
+  const nextCursor = apiState.key === queryKey ? apiState.nextCursor : null;
+  const error = apiState.key === queryKey ? apiState.error : "";
+  const summaryCtrl = usePostSummary(post);
+
+  const handleLoadMoreComments = useCallback(async () => {
+    if (!nextCursor || loadingMoreComments) return;
+    setLoadingMoreComments(true);
+    try {
+      const data = await commentsApi.list(postId, {
+        sort: backendSort,
+        limit: 15,
+        after: nextCursor,
+      });
+      const more = asList(data);
+      setApiState((prev) => {
+        const seen = new Set(prev.comments.map((c) => idOf(c)));
+        return {
+          ...prev,
+          comments: [...prev.comments, ...more.filter((c) => !seen.has(idOf(c)))],
+          nextCursor: data?.pagination?.hasNextPage ? data.pagination.after : null,
+        };
+      });
+    } finally {
+      setLoadingMoreComments(false);
+    }
+  }, [backendSort, loadingMoreComments, nextCursor, postId]);
+
+  const commentsSentinelRef = useInfiniteScroll({
+    hasMore: Boolean(nextCursor),
+    loading: loading || loadingMoreComments,
+    onLoadMore: handleLoadMoreComments,
+  });
 
   useEffect(() => {
     if (!loading && post && location.hash === "#comments") {
@@ -152,8 +198,9 @@ export default function PostDetailPage() {
       post,
       community: resolvedCommunity,
       onFocusComment: focusCommentComposer,
+      onVotePost: handleVotePost,
     });
-  }, [focusCommentComposer, post, resolvedCommunity, setPageContext]);
+  }, [focusCommentComposer, handleVotePost, post, resolvedCommunity, setPageContext]);
 
   const handleStartEditPost = () => {
     if (!post) return;
@@ -261,10 +308,10 @@ export default function PostDetailPage() {
         prev.map((c) =>
           idOf(c) === commentId
             ? {
-                ...c,
-                body: updated.body ?? newBody,
-                editedAt: updated.editedAt || new Date().toISOString(),
-              }
+              ...c,
+              body: updated.body ?? newBody,
+              editedAt: updated.editedAt || new Date().toISOString(),
+            }
             : c,
         ),
       );
@@ -468,6 +515,13 @@ export default function PostDetailPage() {
           <span>{compactNumber(post.commentCount ?? comments.length)}</span>
         </button>
 
+        <SummarizeButton
+          open={summaryCtrl.open}
+          loading={summaryCtrl.loading}
+          disabled={isDeleted}
+          onClick={summaryCtrl.toggleSummarize}
+        />
+
         {isAuthor && !editingPost && (
           <button
             type="button"
@@ -489,6 +543,15 @@ export default function PostDetailPage() {
             <span>Delete</span>
           </button>
         )}
+      </div>
+
+      <div className="mb-4">
+        <PostSummaryPanel
+          open={summaryCtrl.open}
+          loading={summaryCtrl.loading}
+          summary={summaryCtrl.summary}
+          onClose={() => summaryCtrl.setOpen(false)}
+        />
       </div>
 
       {/* "Join the conversation" Composer */}
@@ -600,6 +663,12 @@ export default function PostDetailPage() {
         onDelete={handleDeleteComment}
         onVote={handleVoteComment}
       />
+
+      {nextCursor && (
+        <div ref={commentsSentinelRef} className="py-3 text-center text-xs text-ink-muted">
+          {loadingMoreComments ? "Loading more comments..." : ""}
+        </div>
+      )}
     </article>
   );
 }

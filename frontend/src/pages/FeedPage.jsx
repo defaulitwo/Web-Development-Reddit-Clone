@@ -9,6 +9,7 @@ import {
 } from "../components/Icons.jsx";
 import PostCard from "../components/PostCard.jsx";
 import { useApp } from "../context/useApp.js";
+import { useInfiniteScroll } from "../hooks/useInfiniteScroll.js";
 import { cn, idOf } from "../utils/helpers.js";
 
 export default function FeedPage({ variant = "home" }) {
@@ -103,12 +104,16 @@ export default function FeedPage({ variant = "home" }) {
   const error = apiState.key === queryKey ? apiState.error : "";
   const nextCursor = apiState.key === queryKey ? apiState.nextCursor : null;
 
-  const handleLoadMore = async () => {
+  const handleLoadMore = useCallback(async () => {
     if (!nextCursor || loadingMore) return;
     setLoadingMore(true);
     try {
       const data = await postsApi.list({ sort, limit: 12, after: nextCursor });
       const more = asList(data);
+      const discovered = more
+        .map((p) => p?.community)
+        .filter((c) => c && typeof c === "object" && c.name);
+      rememberCommunities(discovered);
       setApiState((prev) => {
         const seen = new Set(prev.items.map((p) => idOf(p)));
         return {
@@ -120,7 +125,13 @@ export default function FeedPage({ variant = "home" }) {
     } finally {
       setLoadingMore(false);
     }
-  };
+  }, [loadingMore, nextCursor, rememberCommunities, sort]);
+
+  const sentinelRef = useInfiniteScroll({
+    hasMore: Boolean(nextCursor) && !searchQuery.trim(),
+    loading: loading || loadingMore,
+    onLoadMore: handleLoadMore,
+  });
 
   const handlePostUpdated = useCallback((updated) => {
     const targetId = idOf(updated);
@@ -266,15 +277,8 @@ export default function FeedPage({ variant = "home" }) {
           ))}
 
           {nextCursor && !searchQuery.trim() && (
-            <div className="pt-2 text-center">
-              <button
-                type="button"
-                disabled={loadingMore}
-                onClick={handleLoadMore}
-                className="rounded-full border border-line bg-surface px-6 py-2 text-sm font-bold text-ink transition-colors hover:border-reddit hover:text-reddit disabled:opacity-50"
-              >
-                {loadingMore ? "Loading..." : "Load more"}
-              </button>
+            <div ref={sentinelRef} className="py-3 text-center text-xs text-ink-muted">
+              {loadingMore ? "Loading more posts..." : ""}
             </div>
           )}
         </div>

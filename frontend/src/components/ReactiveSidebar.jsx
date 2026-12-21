@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { NavLink } from "react-router-dom";
 import { useApp } from "../context/useApp.js";
+import { compactNumber } from "../utils/format.js";
 import { cn, communityPath, idOf } from "../utils/helpers.js";
 import Avatar from "./Avatar.jsx";
 import {
@@ -15,7 +16,9 @@ import {
   HomeIcon,
   JoinIcon,
   PlusIcon,
+  RocketDownIcon,
   RocketLogoIcon,
+  RocketUpIcon,
 } from "./Icons.jsx";
 
 // Prototype Frame 3 Filter control ("Best" with Rocket icon, "New" with Clock icon)
@@ -105,6 +108,7 @@ function SidebarContent({ onNavigate }) {
     allCommunities,
     isCommunityJoined,
     toggleJoinCommunity,
+    getVote,
     openCreateCommunityModal,
     openQuickPostModal,
     openAuthModal,
@@ -126,12 +130,13 @@ function SidebarContent({ onNavigate }) {
 
   /* -------------------- 1. Dynamic Context Top Section ------------------- */
   const renderContextSection = () => {
-    // CONTEXT A: Post Detail Page (Prototype Frame 8: "Add comment" + "Join community")
+    // CONTEXT A: Post Detail Page (Upvote / Downvote + Add comment + Join community)
     if (mode === "post" && post) {
       const postCommunity = community || post.community;
       const commName = postCommunity?.name;
       const joined = commName ? isCommunityJoined(commName) : false;
       const isDeleted = Boolean(post.deletedBy);
+      const userVote = getVote("Post", idOf(post));
       const isCreator =
         Boolean(user) &&
         Boolean(postCommunity?.creator) &&
@@ -140,17 +145,66 @@ function SidebarContent({ onNavigate }) {
       return (
         <div className="space-y-1 border-b border-line pb-3">
           {!isDeleted && (
-            <button
-              type="button"
-              onClick={() => {
-                onNavigate?.();
-                pageContext.onFocusComment?.();
-              }}
-              className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-semibold text-ink transition-colors hover:bg-hover"
-            >
-              <CommentIcon className="h-4 w-4 text-ink-soft" />
-              <span>Add comment</span>
-            </button>
+            <>
+              <button
+                type="button"
+                aria-pressed={userVote === 1}
+                onClick={() => pageContext.onVotePost?.(userVote === 1 ? 0 : 1)}
+                className={cn(
+                  "flex w-full items-center justify-between rounded-xl px-3 py-2 text-sm font-semibold transition-colors",
+                  userVote === 1
+                    ? "bg-reddit/12 text-reddit"
+                    : "text-ink hover:bg-hover",
+                )}
+              >
+                <span className="inline-flex items-center gap-2.5">
+                  <RocketUpIcon
+                    className={cn(
+                      "h-4 w-4",
+                      userVote === 1 ? "text-reddit" : "text-ink-soft",
+                    )}
+                    active={userVote === 1}
+                  />
+                  <span>{userVote === 1 ? "Upvoted" : "Upvote"}</span>
+                </span>
+                <span className="text-xs font-bold tabular-nums">
+                  {compactNumber(post.score || 0)}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                aria-pressed={userVote === -1}
+                onClick={() => pageContext.onVotePost?.(userVote === -1 ? 0 : -1)}
+                className={cn(
+                  "flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-semibold transition-colors",
+                  userVote === -1
+                    ? "bg-downvote/15 text-downvote"
+                    : "text-ink hover:bg-hover",
+                )}
+              >
+                <RocketDownIcon
+                  className={cn(
+                    "h-4 w-4",
+                    userVote === -1 ? "text-downvote" : "text-ink-soft",
+                  )}
+                  active={userVote === -1}
+                />
+                <span>{userVote === -1 ? "Downvoted" : "Downvote"}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  onNavigate?.();
+                  pageContext.onFocusComment?.();
+                }}
+                className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-semibold text-ink transition-colors hover:bg-hover"
+              >
+                <CommentIcon className="h-4 w-4 text-ink-soft" />
+                <span>Add comment</span>
+              </button>
+            </>
           )}
 
           {commName && idOf(postCommunity) && (

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { asList, communitiesApi, postsApi } from "../api/services.js";
 import Avatar from "../components/Avatar.jsx";
@@ -15,6 +15,7 @@ import {
 } from "../components/Icons.jsx";
 import PostCard from "../components/PostCard.jsx";
 import { useApp } from "../context/useApp.js";
+import { useInfiniteScroll } from "../hooks/useInfiniteScroll.js";
 import { pluralize } from "../utils/format.js";
 import { cn, idOf, isHttpUrl } from "../utils/helpers.js";
 
@@ -122,8 +123,8 @@ export default function CommunityPage() {
         const items = isMongoId
           ? allItems
           : allItems.filter(
-              (p) => (p.community?.name || "").toLowerCase() === lowerTarget,
-            );
+            (p) => (p.community?.name || "").toLowerCase() === lowerTarget,
+          );
         setApiState({
           key: queryKey,
           items,
@@ -146,7 +147,7 @@ export default function CommunityPage() {
   const loading = apiState.key !== queryKey;
   const nextCursor = apiState.key === queryKey ? apiState.nextCursor : null;
 
-  const handleLoadMore = async () => {
+  const handleLoadMore = useCallback(async () => {
     if (!nextCursor || !isMongoId || loadingMore) return;
     setLoadingMore(true);
     try {
@@ -157,15 +158,24 @@ export default function CommunityPage() {
         after: nextCursor,
       });
       const more = asList(data);
-      setApiState((prev) => ({
-        ...prev,
-        items: [...prev.items, ...more],
-        nextCursor: data?.pagination?.hasNextPage ? data.pagination.after : null,
-      }));
+      setApiState((prev) => {
+        const seen = new Set(prev.items.map((p) => idOf(p)));
+        return {
+          ...prev,
+          items: [...prev.items, ...more.filter((p) => !seen.has(idOf(p)))],
+          nextCursor: data?.pagination?.hasNextPage ? data.pagination.after : null,
+        };
+      });
     } finally {
       setLoadingMore(false);
     }
-  };
+  }, [isMongoId, knownId, loadingMore, nextCursor, sort]);
+
+  const sentinelRef = useInfiniteScroll({
+    hasMore: Boolean(nextCursor) && !searchQuery.trim(),
+    loading: loading || loadingMore,
+    onLoadMore: handleLoadMore,
+  });
 
   const visiblePosts = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -446,16 +456,9 @@ export default function CommunityPage() {
             />
           ))}
 
-          {nextCursor && (
-            <div className="pt-2 text-center">
-              <button
-                type="button"
-                disabled={loadingMore}
-                onClick={handleLoadMore}
-                className="rounded-full border border-line bg-surface px-6 py-2 text-sm font-bold text-ink hover:border-reddit hover:text-reddit"
-              >
-                {loadingMore ? "Loading..." : "Load more"}
-              </button>
+          {nextCursor && !searchQuery.trim() && (
+            <div ref={sentinelRef} className="py-3 text-center text-xs text-ink-muted">
+              {loadingMore ? "Loading more posts..." : ""}
             </div>
           )}
         </div>

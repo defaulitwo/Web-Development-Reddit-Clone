@@ -16,6 +16,9 @@ const commentSchema = new mongoose.Schema(
 
 commentSchema.index({ post: 1, parent: 1 });
 commentSchema.index({ post: 1, createdAt: 1 });
+// Profile comments pagination indexes
+commentSchema.index({ author: 1, createdAt: -1, _id: -1 });
+commentSchema.index({ author: 1, score: -1, createdAt: -1, _id: -1 });
 
 
 export default mongoose.model("Comment", commentSchema);
