@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { asList, postsApi, profileApi } from "../api/services.js";
+import { asList, profileApi } from "../api/services.js";
 import Avatar from "../components/Avatar.jsx";
 import {
   ChevronDownIcon,
@@ -81,14 +81,24 @@ export default function ProfilePage() {
 
   const fetchTab = useCallback(
     (after) => {
-      if (activeTab === "communities") return profileApi.myCommunities({ limit: 12, after });
-      if (activeTab === "comments") return profileApi.myComments({ limit: 12, after });
-      return profileApi.myPosts({ limit: 12, after });
+      if (activeTab === "communities") {
+        return isOwnProfile
+          ? profileApi.myCommunities({ limit: 12, after })
+          : profileApi.userCommunities(targetUsername, { limit: 12, after });
+      }
+      if (activeTab === "comments") {
+        return isOwnProfile
+          ? profileApi.myComments({ sort, limit: 12, after })
+          : profileApi.userComments(targetUsername, { sort, limit: 12, after });
+      }
+      return isOwnProfile
+        ? profileApi.myPosts({ sort, limit: 12, after })
+        : profileApi.userPosts(targetUsername, { sort, limit: 12, after });
     },
-    [activeTab],
+    [activeTab, isOwnProfile, sort, targetUsername],
   );
 
-  const queryKey = `${targetUsername}:${isOwnProfile}:${activeTab}:${feedVersion}`;
+  const queryKey = `${targetUsername}:${isOwnProfile}:${activeTab}:${sort}:${feedVersion}`;
 
   useEffect(() => {
     if (!targetUsername) return undefined;
@@ -115,7 +125,7 @@ export default function ProfilePage() {
       let items = [];
       let nextCursor = null;
 
-      if (!notFound && isOwnProfile && user) {
+      if (!notFound) {
         try {
           const page = await fetchTab(undefined);
           items = asList(page).map((item) =>
@@ -124,20 +134,11 @@ export default function ProfilePage() {
                 ...item,
                 author: item.author?.username
                   ? item.author
-                  : { _id: user.id, username: user.username },
+                  : { _id: pUser._id || pUser.id, username: pUser.username || targetUsername },
               }
               : item,
           );
           nextCursor = page?.pagination?.hasNextPage ? page.pagination.after : null;
-        } catch {
-          items = [];
-        }
-      } else if (!notFound && activeTab === "posts") {
-        try {
-          const feed = await postsApi.list({ sort: "new", limit: 50 });
-          items = asList(feed).filter(
-            (p) => (p.author?.username || "").toLowerCase() === targetUsername,
-          );
         } catch {
           items = [];
         }
@@ -158,7 +159,7 @@ export default function ProfilePage() {
     return () => {
       active = false;
     };
-  }, [activeTab, fetchTab, isOwnProfile, myProfile, queryKey, targetUsername, user]);
+  }, [activeTab, fetchTab, isOwnProfile, myProfile, queryKey, targetUsername]);
 
   const loading = Boolean(targetUsername) && apiState.key !== queryKey;
   const nextCursor = apiState.key === queryKey ? apiState.nextCursor : null;
@@ -167,7 +168,7 @@ export default function ProfilePage() {
     localOverride?.key === queryKey ? localOverride.data : apiState.profileData;
 
   const handleLoadMore = useCallback(async () => {
-    if (!nextCursor || !isOwnProfile || loadingMore) return;
+    if (!nextCursor || loadingMore) return;
     setLoadingMore(true);
     try {
       const page = await fetchTab(nextCursor);
@@ -177,7 +178,10 @@ export default function ProfilePage() {
             ...item,
             author: item.author?.username
               ? item.author
-              : { _id: user.id, username: user.username },
+              : {
+                _id: profileUser?._id || profileUser?.id,
+                username: profileUser?.username || targetUsername,
+              },
           }
           : item,
       );
@@ -192,7 +196,7 @@ export default function ProfilePage() {
     } finally {
       setLoadingMore(false);
     }
-  }, [activeTab, fetchTab, isOwnProfile, loadingMore, nextCursor, user]);
+  }, [activeTab, fetchTab, loadingMore, nextCursor, profileUser, targetUsername]);
 
   const sentinelRef = useInfiniteScroll({
     hasMore: Boolean(nextCursor) && !searchQuery.trim(),
@@ -456,25 +460,23 @@ export default function ProfilePage() {
         )}
 
         {/* Profile Tabs (Posts / Comments / Communities) */}
-        {isOwnProfile && (
-          <div className="mt-4 flex flex-wrap items-center gap-1.5">
-            {["posts", "comments", "communities"].map((tab) => (
-              <button
-                key={tab}
-                type="button"
-                onClick={() => setActiveTab(tab)}
-                className={cn(
-                  "rounded-full px-4 py-1.5 text-xs font-bold capitalize transition-colors",
-                  activeTab === tab
-                    ? "bg-reddit text-white"
-                    : "bg-surface text-ink-soft hover:bg-hover hover:text-ink",
-                )}
-              >
-                {tab}
-              </button>
-            ))}
-          </div>
-        )}
+        <div className="mt-4 flex flex-wrap items-center gap-1.5">
+          {["posts", "comments", "communities"].map((tab) => (
+            <button
+              key={tab}
+              type="button"
+              onClick={() => setActiveTab(tab)}
+              className={cn(
+                "rounded-full px-4 py-1.5 text-xs font-bold capitalize transition-colors",
+                activeTab === tab
+                  ? "bg-reddit text-white"
+                  : "bg-surface text-ink-soft hover:bg-hover hover:text-ink",
+              )}
+            >
+              {tab}
+            </button>
+          ))}
+        </div>
 
         {/* Inline Filter Trigger */}
         {activeTab !== "communities" && (

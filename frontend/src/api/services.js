@@ -139,10 +139,16 @@ export const profileApi = {
     apiRequest(`/profile/${enc(username)}`, { auth: false }),
   me: () => apiRequest("/profile/me"),
   update: (payload) => apiRequest("/profile/me", { method: "PUT", body: payload }),
-  myCommunities: ({ limit = 50, after } = {}) =>
+  myCommunities: ({ limit = 12, after } = {}) =>
     apiRequest(`/profile/me/communities${query({ limit, after })}`),
-  myPosts: ({ limit = 25, after } = {}) =>
-    apiRequest(`/profile/me/posts${query({ limit, after })}`),
-  myComments: ({ limit = 15, after } = {}) =>
-    apiRequest(`/profile/me/comments${query({ limit, after })}`),
+  myPosts: ({ sort = "new", limit = 12, after } = {}) =>
+    apiRequest(`/profile/me/posts${query({ sort, limit, after })}`),
+  myComments: ({ sort = "new", limit = 12, after } = {}) =>
+    apiRequest(`/profile/me/comments${query({ sort, limit, after })}`),
+  userCommunities: (username, { limit = 12, after } = {}) =>
+    apiRequest(`/profile/${enc(username)}/communities${query({ limit, after })}`, { auth: false }),
+  userPosts: (username, { sort = "new", limit = 12, after } = {}) =>
+    apiRequest(`/profile/${enc(username)}/posts${query({ sort, limit, after })}`, { auth: false }),
+  userComments: (username, { sort = "new", limit = 12, after } = {}) =>
+    apiRequest(`/profile/${enc(username)}/comments${query({ sort, limit, after })}`, { auth: false }),
 };

@@ -7,6 +7,14 @@ import Comment from "../models/Comment.js";
 import { sendResponse } from "../utils/apiResponse.js";
 import { paginate } from "../utils/pagination.js";
 
+async function resolveUserId(req) {
+    if (!req.params.username) return req.user.id;
+    const user = await User.findOne({
+        username: req.params.username.trim().toLowerCase(),
+        isDeleted: false,
+    }).select("_id");
+    return user ? user._id : null;
+}
 
 export async function getProfile(req, res) {
     const { username } = req.params;
@@ -156,7 +164,8 @@ export async function updateProfile(req, res) {
 export async function get_user_communities(req, res) {
 
 
-    const userId = req.user.id;
+    const userId = await resolveUserId(req);
+    if (!userId) return sendResponse(res, 404, null, "user profile not found");
 
     const memberships = await CommunityMember.find({
         user: userId,
@@ -191,7 +200,8 @@ export async function get_user_communities(req, res) {
 export async function get_user_posts(req, res) {
 
 
-    const userId = req.user.id;
+    const userId = await resolveUserId(req);
+    if (!userId) return sendResponse(res, 404, null, "user profile not found");
 
     const deletedCommunities = await Community.find({ isDeleted: true }).select("_id");
     const deletedCommunityIds = deletedCommunities.map((community) => community._id);
@@ -222,7 +232,8 @@ export async function get_user_posts(req, res) {
 }
 
 export async function get_user_comments(req, res) {
-    const userId = req.user.id;
+    const userId = await resolveUserId(req);
+    if (!userId) return sendResponse(res, 404, null, "user profile not found");
 
     const result = await paginate(
         Comment,

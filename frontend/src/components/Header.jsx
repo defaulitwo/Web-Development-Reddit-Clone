@@ -228,6 +228,7 @@ export default function Header() {
                         type="button"
                         onClick={() => {
                           setSearchFocused(false);
+                          setSearchQuery("");
                           navigate(communityPath(comm.name));
                         }}
                         className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm transition-colors hover:bg-hover"
@@ -269,6 +270,7 @@ export default function Header() {
                             type="button"
                             onClick={() => {
                               setSearchFocused(false);
+                              setSearchQuery("");
                               navigate(userPath(u.username));
                             }}
                             className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm transition-colors hover:bg-hover"
