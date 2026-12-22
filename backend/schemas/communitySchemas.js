@@ -38,3 +38,14 @@ export const updateCommunitySchema = z
     .refine((data) => Object.values(data).some((value) => value !== undefined), {
         message: "at least one field must be provided to update",
     });
+
+export const addModeratorSchema = z.object({
+    username: z.string("username is required").trim().min(1, "username is required"),
+});
+
+export const moderatorParamSchema = z.object({
+    id: z.string("community id is required")
+        .trim()
+        .regex(/^[0-9a-fA-F]{24}$/, "invalid community id"),
+    username: z.string("username is required").trim().min(1, "username is required"),
+});

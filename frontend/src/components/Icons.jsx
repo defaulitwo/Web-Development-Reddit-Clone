@@ -224,3 +224,11 @@ export function UsersIcon({ className = "w-4 h-4" }) {
     </svg>
   );
 }
+
+export function SendIcon({ className = "w-4 h-4" }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">
+      <path d="M3.4 20.4 21 12 3.4 3.6a.75.75 0 0 0-1.05.9L4.5 11l9 1-9 1-2.15 6.5a.75.75 0 0 0 1.05.9Z" />
+    </svg>
+  );
+}

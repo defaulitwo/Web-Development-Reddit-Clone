@@ -9,6 +9,7 @@ import { errorHandler } from "./middleware/errorHandler.js"
 import postRoutes from "./routes/postRoutes.js";
 import commentRoutes from "./routes/commentRoutes.js";
 import aiRoutes from "./routes/aiRoutes.js";
+import chatRoutes from "./routes/chatRoutes.js";
 
 const app = express();
 
@@ -41,6 +42,8 @@ app.use("/api/posts", postRoutes);
 app.use("/api/comments", commentRoutes);
 
 app.use("/api/ai", aiRoutes);
+
+app.use("/api/chats", chatRoutes);
 
 // End routes
 

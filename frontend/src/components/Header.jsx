@@ -2,10 +2,12 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { asList, authApi } from "../api/services.js";
 import { useApp } from "../context/useApp.js";
+import { useChat } from "../context/useChat.js";
 import { communityPath, userPath } from "../utils/helpers.js";
 import Avatar from "./Avatar.jsx";
 import {
   CloseIcon,
+  CommentIcon,
   MenuIcon,
   MoonIcon,
   PlusIcon,
@@ -31,7 +33,7 @@ export default function Header() {
     openQuickPostModal,
     setMobileSidebarOpen,
   } = useApp();
-
+  const { unreadCount } = useChat();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -309,6 +311,21 @@ export default function Header() {
 
         {/* Right: Dark Mode Toggle, Account Avatar / Auth, Mobile Menu */}
         <div className="flex items-center justify-end gap-1.5 sm:gap-2">
+          {user && (
+            <Link
+              to="/messages"
+              aria-label="Messages"
+              title="Messages"
+              className="relative inline-flex h-9 w-9 items-center justify-center rounded-full text-ink-soft transition-colors hover:bg-hover hover:text-ink"
+            >
+              <CommentIcon className="h-5 w-5" />
+              {unreadCount > 0 && (
+                <span className="absolute -top-0.5 -right-0.5 min-w-4 rounded-full bg-reddit px-1 text-center text-[10px] leading-4 font-bold text-white">
+                  {unreadCount > 99 ? "99+" : unreadCount}
+                </span>
+              )}
+            </Link>
+          )}
           <button
             type="button"
             onClick={toggleTheme}

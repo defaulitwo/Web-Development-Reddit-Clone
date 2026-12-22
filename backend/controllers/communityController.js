@@ -2,6 +2,7 @@ import Community from "../models/Community.js";
 import CommunityMember from "../models/CommunityMember.js";
 import { sendResponse } from "../utils/apiResponse.js";
 import { paginate } from "../utils/pagination.js";
+import User from "../models/User.js";
 import mongoose from 'mongoose';
 
 function validCommunityId(id) {
@@ -89,7 +90,8 @@ export async function getCommunities(req, res) {
 export async function getCommunity(req, res) {
     const { id } = req.params;
 
-    const community = await Community.findOne({ _id: id, isDeleted: false });
+    const community = await Community.findOne({ _id: id, isDeleted: false })
+        .populate("moderators", "username");
     if (!community)
         return sendResponse(res, 404, null, "community not found");
 
@@ -237,11 +239,83 @@ export async function leaveCommunity(req, res) {
             _id: community._id,
             membercount: { $gt: 1 },
         },
-        { $inc: { membercount: -1 } },
+        {
+            $inc: { membercount: -1 },
+            $pull: { moderators: req.user.id },
+        },
         { returnDocument: "after" }
     );
 
     return sendResponse(res, 200, { community: updatedCommunity }, "you left the community successfully");
 }
-// profile
-// return user communities , return user posts , return user comments
+
+export async function addModerator(req, res) {
+    const { id } = req.params;
+
+    const community = await Community.findOne({ _id: id, isDeleted: false });
+    if (!community)
+        return sendResponse(res, 404, null, "community not found");
+
+    if (!sameId(community.creator, req.user.id))
+        return sendResponse(res, 403, null, "only the creator can manage moderators");
+
+    const target = await User.findOne({
+        username: req.body.username.toLowerCase(),
+        isDeleted: false,
+    }).select("_id username");
+
+    if (!target)
+        return sendResponse(res, 404, null, "user not found");
+
+    const isMember = await CommunityMember.findOne({
+        user: target._id,
+        community: community._id,
+    });
+
+    if (!isMember)
+        return sendResponse(res, 400, null, "user must join the community before becoming a moderator");
+
+    if (community.moderators.some((modId) => sameId(modId, target._id)))
+        return sendResponse(res, 409, null, "user is already a moderator");
+
+    const updatedCommunity = await Community.findByIdAndUpdate(
+        community._id,
+        { $addToSet: { moderators: target._id } },
+        { returnDocument: "after" }
+    ).populate("moderators", "username");
+
+    return sendResponse(res, 200, { community: updatedCommunity }, "moderator added successfully");
+}
+
+export async function removeModerator(req, res) {
+    const { id, username } = req.params;
+
+    const community = await Community.findOne({ _id: id, isDeleted: false });
+    if (!community)
+        return sendResponse(res, 404, null, "community not found");
+
+    if (!sameId(community.creator, req.user.id))
+        return sendResponse(res, 403, null, "only the creator can manage moderators");
+
+    const target = await User.findOne({
+        username: username.toLowerCase(),
+        isDeleted: false,
+    }).select("_id username");
+
+    if (!target)
+        return sendResponse(res, 404, null, "user not found");
+
+    if (sameId(community.creator, target._id))
+        return sendResponse(res, 400, null, "cannot remove the creator as moderator");
+
+    if (!community.moderators.some((modId) => sameId(modId, target._id)))
+        return sendResponse(res, 404, null, "user is not a moderator");
+
+    const updatedCommunity = await Community.findByIdAndUpdate(
+        community._id,
+        { $pull: { moderators: target._id } },
+        { returnDocument: "after" }
+    ).populate("moderators", "username");
+
+    return sendResponse(res, 200, { community: updatedCommunity }, "moderator removed successfully");
+}

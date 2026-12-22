@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link, useParams } from "react-router-dom";
-import { asList, profileApi } from "../api/services.js";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { asList, chatsApi, profileApi } from "../api/services.js";
 import Avatar from "../components/Avatar.jsx";
 import {
   ChevronDownIcon,
@@ -27,6 +27,7 @@ import {
 
 export default function ProfilePage() {
   const { username: paramUsername } = useParams();
+  const navigate = useNavigate();
   const {
     user,
     myProfile,
@@ -212,6 +213,19 @@ export default function ProfilePage() {
     setEditing(true);
   }, [profileData]);
 
+  const handleMessage = async () => {
+    if (!user) {
+      openAuthModal("login");
+      return;
+    }
+    try {
+      const res = await chatsApi.start(targetUsername);
+      navigate(`/messages/${res.conversationId}`);
+    } catch (err) {
+      notify(err?.message || "Could not start chat.", "error");
+    }
+  };
+
   useEffect(() => {
     setPageContext({
       mode: "profile",
@@ -364,6 +378,16 @@ export default function ProfilePage() {
             >
               <EditIcon className="h-3.5 w-3.5" />
               <span>Edit profile</span>
+            </button>
+          )}
+          {!isOwnProfile && (
+            <button
+              type="button"
+              onClick={handleMessage}
+              className="inline-flex items-center gap-1.5 rounded-full bg-reddit px-4 py-1.5 text-xs font-bold text-white transition-colors hover:bg-reddit-hover"
+            >
+              <CommentIcon className="h-3.5 w-3.5" />
+              <span>Message</span>
             </button>
           )}
         </div>

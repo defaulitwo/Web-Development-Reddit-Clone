@@ -131,6 +131,19 @@ export const communitiesApi = {
     unwrapCommunity(
       await apiRequest(`/communities/${enc(id)}/join`, { method: "DELETE" }),
     ),
+  addModerator: async (id, username) =>
+    unwrapCommunity(
+      await apiRequest(`/communities/${enc(id)}/moderators`, {
+        method: "POST",
+        body: { username },
+      }),
+    ),
+  removeModerator: async (id, username) =>
+    unwrapCommunity(
+      await apiRequest(`/communities/${enc(id)}/moderators/${enc(username)}`, {
+        method: "DELETE",
+      }),
+    ),
 };
 
 /* -------------------------------- profile ------------------------------- */
@@ -151,4 +164,17 @@ export const profileApi = {
     apiRequest(`/profile/${enc(username)}/posts${query({ sort, limit, after })}`, { auth: false }),
   userComments: (username, { sort = "new", limit = 12, after } = {}) =>
     apiRequest(`/profile/${enc(username)}/comments${query({ sort, limit, after })}`, { auth: false }),
+};
+
+/* --------------------------------- chats -------------------------------- */
+export const chatsApi = {
+  list: () => apiRequest("/chats"),
+  start: (username) => apiRequest("/chats", { method: "POST", body: { username } }),
+  unreadCount: () => apiRequest("/chats/unread-count"),
+  get: (id) => apiRequest(`/chats/${enc(id)}`),
+  messages: (id, { limit = 30, after } = {}) =>
+    apiRequest(`/chats/${enc(id)}/messages${query({ limit, after })}`),
+  send: (id, body) =>
+    apiRequest(`/chats/${enc(id)}/messages`, { method: "POST", body: { body } }),
+  markRead: (id) => apiRequest(`/chats/${enc(id)}/read`, { method: "PUT" }),
 };

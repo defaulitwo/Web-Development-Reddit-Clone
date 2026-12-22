@@ -11,6 +11,7 @@ import FeedPage from "./pages/FeedPage.jsx";
 import PostDetailPage from "./pages/PostDetailPage.jsx";
 import ProfilePage from "./pages/ProfilePage.jsx";
 import { cn } from "./utils/helpers.js";
+import ChatPage from "./pages/ChatPage.jsx";
 
 function CommunityHeroBanner({ communityName }) {
   const { resolveCommunity, pageContext } = useApp();
@@ -19,14 +20,14 @@ function CommunityHeroBanner({ communityName }) {
 
   const bannerStyle = bannerUrl
     ? {
-        backgroundImage: `url(${bannerUrl})`,
-        backgroundSize: "cover",
-        backgroundPosition: "center",
-      }
+      backgroundImage: `url(${bannerUrl})`,
+      backgroundSize: "cover",
+      backgroundPosition: "center",
+    }
     : {
-        backgroundImage:
-          "linear-gradient(125deg, #ff6a2b 0%, #ff4500 55%, #c83200 100%)",
-      };
+      backgroundImage:
+        "linear-gradient(125deg, #ff6a2b 0%, #ff4500 55%, #c83200 100%)",
+    };
 
   return (
     <div className="relative h-44 w-full overflow-hidden sm:h-52" style={bannerStyle}>
@@ -46,14 +47,14 @@ function ProfileHeroBanner() {
 
   const bannerStyle = bannerUrl
     ? {
-        backgroundImage: `url(${bannerUrl})`,
-        backgroundSize: "cover",
-        backgroundPosition: "center",
-      }
+      backgroundImage: `url(${bannerUrl})`,
+      backgroundSize: "cover",
+      backgroundPosition: "center",
+    }
     : {
-        backgroundImage:
-          "linear-gradient(180deg, #1ea1f2 0%, #2b9df4 55%, rgba(43,157,244,0.15) 100%)",
-      };
+      backgroundImage:
+        "linear-gradient(180deg, #1ea1f2 0%, #2b9df4 55%, rgba(43,157,244,0.15) 100%)",
+    };
 
   return (
     <div className="relative h-40 w-full overflow-hidden sm:h-48" style={bannerStyle}>
@@ -131,7 +132,8 @@ export default function App() {
               element={<PostDetailPage />}
             />
             <Route path="/post/:postId" element={<PostDetailPage />} />
-
+            <Route path="/messages" element={<ChatPage />} />
+            <Route path="/messages/:conversationId" element={<ChatPage />} />
             <Route path="/u/:username" element={<ProfilePage />} />
             <Route path="/profile" element={<ProfilePage />} />
             <Route path="/home" element={<Navigate to="/" replace />} />

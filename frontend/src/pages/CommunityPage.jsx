@@ -1,23 +1,25 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { asList, communitiesApi, postsApi } from "../api/services.js";
 import Avatar from "../components/Avatar.jsx";
 import {
   CheckIcon,
   ChevronDownIcon,
   ClockIcon,
+  CloseIcon,
   EditIcon,
   FilterIcon,
   JoinIcon,
   PlusIcon,
   RocketLogoIcon,
   TrashIcon,
+  UsersIcon,
 } from "../components/Icons.jsx";
 import PostCard from "../components/PostCard.jsx";
 import { useApp } from "../context/useApp.js";
 import { useInfiniteScroll } from "../hooks/useInfiniteScroll.js";
 import { pluralize } from "../utils/format.js";
-import { cn, idOf, isHttpUrl } from "../utils/helpers.js";
+import { cn, idOf, isHttpUrl, userPath } from "../utils/helpers.js";
 
 export default function CommunityPage() {
   const { communityName = "" } = useParams();
@@ -53,6 +55,13 @@ export default function CommunityPage() {
   const [editIcon, setEditIcon] = useState("");
   const [editBanner, setEditBanner] = useState("");
   const [savingEdit, setSavingEdit] = useState(false);
+
+  // Creator moderator management (POST/DELETE /api/communities/:id/moderators)
+  const [managingMods, setManagingMods] = useState(false);
+  const [moderators, setModerators] = useState([]);
+  const [loadingMods, setLoadingMods] = useState(false);
+  const [modUsername, setModUsername] = useState("");
+  const [modBusy, setModBusy] = useState(false);
 
   const filterRef = useRef(null);
 
@@ -189,10 +198,65 @@ export default function CommunityPage() {
   }, [apiState.items, searchQuery]);
 
   const handleOpenEdit = () => {
+    setManagingMods(false);
     setEditDesc(community.description || "");
     setEditIcon(community.icon || "");
     setEditBanner(community.backgroundbanner || "");
     setEditing(true);
+  };
+
+  const handleToggleMods = async () => {
+    if (managingMods) {
+      setManagingMods(false);
+      return;
+    }
+    setEditing(false);
+    setManagingMods(true);
+    setLoadingMods(true);
+    try {
+      const fresh = await communitiesApi.get(idOf(community));
+      if (fresh) {
+        setModerators(Array.isArray(fresh.moderators) ? fresh.moderators : []);
+        rememberCommunities([fresh]);
+      }
+    } catch (err) {
+      notify(err?.message || "Could not load moderators.", "error");
+    } finally {
+      setLoadingMods(false);
+    }
+  };
+
+  const handleAddModerator = async (event) => {
+    event.preventDefault();
+    const clean = modUsername.trim().replace(/^u\//i, "");
+    if (!clean || modBusy) return;
+    setModBusy(true);
+    try {
+      const updated = await communitiesApi.addModerator(idOf(community), clean);
+      setModerators(Array.isArray(updated?.moderators) ? updated.moderators : []);
+      if (updated) rememberCommunities([updated]);
+      setModUsername("");
+      notify(`Added u/${clean} as a moderator.`);
+    } catch (err) {
+      notify(err?.message || "Could not add moderator.", "error");
+    } finally {
+      setModBusy(false);
+    }
+  };
+
+  const handleRemoveModerator = async (username) => {
+    if (modBusy) return;
+    setModBusy(true);
+    try {
+      const updated = await communitiesApi.removeModerator(idOf(community), username);
+      setModerators(Array.isArray(updated?.moderators) ? updated.moderators : []);
+      if (updated) rememberCommunities([updated]);
+      notify(`Removed u/${username} as a moderator.`, "info");
+    } catch (err) {
+      notify(err?.message || "Could not remove moderator.", "error");
+    } finally {
+      setModBusy(false);
+    }
   };
 
   const handleSaveCommunity = async (event) => {
@@ -302,6 +366,19 @@ export default function CommunityPage() {
               </button>
               <button
                 type="button"
+                onClick={handleToggleMods}
+                className={cn(
+                  "inline-flex items-center gap-1 rounded-full bg-surface px-3 py-1 text-xs font-semibold shadow-2xs transition-colors",
+                  managingMods
+                    ? "text-reddit"
+                    : "text-ink-soft hover:text-reddit",
+                )}
+              >
+                <UsersIcon className="h-3.5 w-3.5" />
+                <span>Moderators</span>
+              </button>
+              <button
+                type="button"
                 onClick={handleDeleteCommunity}
                 aria-label="Delete community"
                 className="inline-flex items-center gap-1 rounded-full bg-surface px-2.5 py-1 text-xs font-semibold text-red-500 shadow-2xs hover:bg-red-500/10"
@@ -368,6 +445,88 @@ export default function CommunityPage() {
               </button>
             </div>
           </form>
+        )}
+
+        {/* Creator Moderator Management Panel */}
+        {managingMods && (
+          <div className="mt-4 space-y-3 rounded-2xl border border-line bg-surface p-4 shadow-card">
+            <div className="flex items-center justify-between">
+              <p className="text-xs font-bold tracking-wide text-ink uppercase">
+                Moderators of c/{community.name}
+              </p>
+              <button
+                type="button"
+                onClick={() => setManagingMods(false)}
+                aria-label="Close moderators panel"
+                className="rounded-full p-1 text-ink-muted hover:bg-hover hover:text-ink"
+              >
+                <CloseIcon className="h-3.5 w-3.5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleAddModerator} className="flex gap-2">
+              <input
+                type="text"
+                value={modUsername}
+                onChange={(e) => setModUsername(e.target.value)}
+                placeholder="Enter username (member of community)..."
+                className="h-9 flex-1 rounded-xl border border-line bg-elevated px-3 text-xs text-ink placeholder:text-ink-muted focus:border-reddit focus:bg-surface focus:outline-none"
+              />
+              <button
+                type="submit"
+                disabled={!modUsername.trim() || modBusy}
+                className="rounded-full bg-reddit px-4 py-1.5 text-xs font-bold text-white hover:bg-reddit-hover disabled:opacity-50"
+              >
+                Add
+              </button>
+            </form>
+
+            {loadingMods ? (
+              <p className="text-xs text-ink-muted">Loading moderators...</p>
+            ) : moderators.length === 0 ? (
+              <p className="text-xs text-ink-muted">No moderators yet.</p>
+            ) : (
+              <ul className="space-y-1.5">
+                {moderators.map((mod) => {
+                  const modId = idOf(mod);
+                  const uname = typeof mod === "object" ? mod.username : String(mod);
+                  const isModCreator =
+                    String(modId) === String(idOf(community.creator));
+
+                  return (
+                    <li
+                      key={modId || uname}
+                      className="flex items-center justify-between rounded-xl bg-elevated px-3 py-2 text-xs"
+                    >
+                      <div className="flex items-center gap-2">
+                        <Link
+                          to={userPath(uname)}
+                          className="font-bold text-ink hover:text-reddit"
+                        >
+                          u/{uname}
+                        </Link>
+                        {isModCreator && (
+                          <span className="rounded-full bg-reddit/15 px-2 py-0.5 text-[10px] font-bold text-reddit">
+                            Creator
+                          </span>
+                        )}
+                      </div>
+                      {!isModCreator && (
+                        <button
+                          type="button"
+                          disabled={modBusy}
+                          onClick={() => handleRemoveModerator(uname)}
+                          className="rounded-full px-2.5 py-1 text-[11px] font-semibold text-red-500 hover:bg-red-500/10 disabled:opacity-50"
+                        >
+                          Remove
+                        </button>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </div>
         )}
 
         {/* Inline Filter Trigger matching Frame 4 */}
