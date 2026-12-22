@@ -1,0 +1,119 @@
+@baseUrl = http://localhost:5000/api
+
+# ==============================================================================
+# PREREQUISITES & ORDER:
+# - Both JohnDoe1 and JohnDoe2 must exist (run steps 1 & 2, skip if already
+#   registered).
+# - Run 3 (sets {{token1}}) and 4 (sets {{token2}}).
+# - Run 5 (starts/fetches conversation -> sets {{conversationId}}).
+# - Run 6 (User1 sends message) BEFORE 7 (User2 checks inbox), 8 (unread count),
+#   and 11 (mark read).
+# - NOTE: Empty chats stay hidden from GET /api/chats until the first message
+#   is sent in step 6!
+# ==============================================================================
+
+### 1. Register User1 (skip if already registered)
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+    "username": "JohnDoe1",
+    "email": "johndoe1@gmail.com",
+    "password": "abc1234567"
+}
+
+### 2. Register User2 (skip if already registered)
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+    "username": "JohnDoe2",
+    "email": "johndoe2@gmail.com",
+    "password": "abc1234567"
+}
+
+### 3. Login User1 (run this -> auto-fills {{token1}})
+# @name loginUser1
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+    "username": "JohnDoe1",
+    "password": "abc1234567"
+}
+
+###
+@token1 = {{loginUser1.response.body.accessToken}}
+
+### 4. Login User2 (run this -> auto-fills {{token2}})
+# @name loginUser2
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+    "username": "JohnDoe2",
+    "password": "abc1234567"
+}
+
+###
+@token2 = {{loginUser2.response.body.accessToken}}
+
+### 5. User1 Starts Conversation with User2 (run FIRST -> auto-fills {{conversationId}})
+# @name startChat
+POST {{baseUrl}}/chats
+Authorization: Bearer {{token1}}
+Content-Type: application/json
+
+{
+    "username": "JohnDoe2"
+}
+
+###
+@conversationId = {{startChat.response.body.conversationId}}
+
+### 6. User1 Sends a Message (run BEFORE steps 7, 8, 10, 11)
+POST {{baseUrl}}/chats/{{conversationId}}/messages
+Authorization: Bearer {{token1}}
+Content-Type: application/json
+
+{
+    "body": "Hey JohnDoe2! Testing real-time chat."
+}
+
+### 7. User2 Lists Inbox Conversations (should show User1 + unreadCount >= 1)
+GET {{baseUrl}}/chats
+Authorization: Bearer {{token2}}
+
+### 8. User2 Gets Unread Badge Count (should be >= 1 before step 11)
+GET {{baseUrl}}/chats/unread-count
+Authorization: Bearer {{token2}}
+
+### 9. User2 Gets Conversation Metadata
+GET {{baseUrl}}/chats/{{conversationId}}
+Authorization: Bearer {{token2}}
+
+### 10. User2 Gets Paginated Messages (newest first)
+GET {{baseUrl}}/chats/{{conversationId}}/messages?limit=30
+Authorization: Bearer {{token2}}
+
+### 11. User2 Marks Conversation as Read (emits Socket.io message:read to User1)
+PUT {{baseUrl}}/chats/{{conversationId}}/read
+Authorization: Bearer {{token2}}
+
+### 12. User2 Replies to User1
+POST {{baseUrl}}/chats/{{conversationId}}/messages
+Authorization: Bearer {{token2}}
+Content-Type: application/json
+
+{
+    "body": "Got your message, everything works!"
+}
+
+### 13. User1 Tries to Message Self (expects 400)
+POST {{baseUrl}}/chats
+Authorization: Bearer {{token1}}
+Content-Type: application/json
+
+{
+    "username": "JohnDoe1"
+}

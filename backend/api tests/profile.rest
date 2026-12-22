@@ -1,6 +1,13 @@
 @baseUrl = http://localhost:5000/api
 @username = JohnDoe1
 
+# ==============================================================================
+# PREREQUISITES & ORDER:
+# - Run 1 (skip if JohnDoe1 already exists) -> 2 (sets {{token}}) -> 3..11.
+# - To see non-empty items in steps 6-11, run community.rest, post.rest, and
+#   comment.rest first.
+# ==============================================================================
+
 ### 1. Register User (skip if already registered)
 POST {{baseUrl}}/auth/register
 Content-Type: application/json
@@ -24,11 +31,11 @@ Content-Type: application/json
 ###
 @token = {{loginUser.response.body.accessToken}}
 
-### 3. Get My Profile (GET /api/profile/me)
+### 3. Get My Profile (GET /api/profile/me - run AFTER step 2)
 GET {{baseUrl}}/profile/me
 Authorization: Bearer {{token}}
 
-### 4. Update My Profile (PUT /api/profile/me)
+### 4. Update My Profile (PUT /api/profile/me - run AFTER step 2)
 PUT {{baseUrl}}/profile/me
 Authorization: Bearer {{token}}
 Content-Type: application/json
@@ -40,13 +47,26 @@ Content-Type: application/json
     "banner": ""
 }
 
-### 5. Get Public Profile by Username (GET /api/profile/:username - no auth required)
+### 5. Get Public Profile by Username (no auth required)
 GET {{baseUrl}}/profile/{{username}}
 
-### 6. Get My Communities (Created or Joined, Paginated)
+### 6. Get My Communities (Paginated - run AFTER step 2)
 GET {{baseUrl}}/profile/me/communities?limit=10
 Authorization: Bearer {{token}}
 
-### 7. Get My Posts (Active Posts in Active Communities, Paginated)
+### 7. Get My Posts (Paginated - run AFTER step 2)
 GET {{baseUrl}}/profile/me/posts?limit=10
 Authorization: Bearer {{token}}
+
+### 8. Get My Comments ( - Paginated - run AFTER step 2)
+GET {{baseUrl}}/profile/me/comments?limit=10
+Authorization: Bearer {{token}}
+
+### 9. Get Public User Communities (- no auth required)
+GET {{baseUrl}}/profile/{{username}}/communities?limit=10
+
+### 10. Get Public User Posts (- no auth required)
+GET {{baseUrl}}/profile/{{username}}/posts?limit=10
+
+### 11. Get Public User Comments (- no auth required)
+GET {{baseUrl}}/profile/{{username}}/comments?limit=10

@@ -1,0 +1,21 @@
+@baseUrl = http://localhost:5000/api
+
+# ==============================================================================
+# PREREQUISITES & ORDER:
+# - Run post.rest first so at least one active (non-deleted) post exists.
+# - Make sure GEMINI_API_KEY is set in backend/.env.
+# - Run step 1 FIRST to auto-fill {{postId}}, then run step 2.
+# ==============================================================================
+
+### 1. Fetch Latest Active Post (run FIRST -> auto-fills {{postId}})
+# @name getPosts
+GET {{baseUrl}}/posts?sort=new&limit=1
+
+###
+@postId = {{getPosts.response.body.$.items[0]._id}}
+
+### 2. Summarize Post with Gemini AI (run AFTER step 1)
+POST {{baseUrl}}/ai/posts/{{postId}}/summarize
+
+### 3. Summarize Again (should return cached result immediately)
+POST {{baseUrl}}/ai/posts/{{postId}}/summarize

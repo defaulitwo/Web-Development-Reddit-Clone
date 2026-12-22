@@ -1,5 +1,14 @@
 @baseUrl = http://localhost:5000/api
 
+# ==============================================================================
+# PREREQUISITES & ORDER:
+# - Run 1 (skip if registered) -> 2 (sets {{token1}}) -> 3 (sets {{communityId}}).
+# - Run 8 (skip if registered) -> 9 (sets {{token2}}) -> 10 (User2 joins).
+# - Step 11 (Search Members), Step 12 (Add Mod), and Step 13 (Remove Mod) MUST
+#   be run AFTER step 10 (User2 must join first!) and BEFORE step 14 (Leave)
+#   and step 16 (Delete Community).
+# ==============================================================================
+
 ### 1. Register User1 (skip if already registered)
 POST {{baseUrl}}/auth/register
 Content-Type: application/json
@@ -42,14 +51,14 @@ Content-Type: application/json
 ### 4. Get All Communities (Paginated)
 GET {{baseUrl}}/communities?limit=10
 
-### 5. Get Single Community by ID
+### 5. Get Single Community by ID (populates moderators with username)
 GET {{baseUrl}}/communities/{{communityId}}
 
 ### 6. Get Creator Joined Communities
 GET {{baseUrl}}/communities/me/joined
 Authorization: Bearer {{token1}}
 
-### 7. Update Community
+### 7. Update Community (Creator only)
 PATCH {{baseUrl}}/communities/{{communityId}}
 Authorization: Bearer {{token1}}
 Content-Type: application/json
@@ -81,27 +90,43 @@ Content-Type: application/json
 ###
 @token2 = {{loginUser2.response.body.accessToken}}
 
-### 10. User2 Joins Community
+### 10. User2 Joins Community (REQUIRED before testing Add Moderator!)
 POST {{baseUrl}}/communities/{{communityId}}/join
 Authorization: Bearer {{token2}}
 
-### 11. Get User2 Joined Communities
+### 11. Search Community Members by Username Prefix (- run AFTER step 10)
+GET {{baseUrl}}/communities/{{communityId}}/members?q=John&limit=6
+
+### 12. Creator Adds User2 as Moderator (- run AFTER step 10)
+POST {{baseUrl}}/communities/{{communityId}}/moderators
+Authorization: Bearer {{token1}}
+Content-Type: application/json
+
+{
+    "username": "JohnDoe2"
+}
+
+### 13. Creator Removes User2 as Moderator (- run AFTER step 12)
+DELETE {{baseUrl}}/communities/{{communityId}}/moderators/JohnDoe2
+Authorization: Bearer {{token1}}
+
+### 14. Get User2 Joined Communities
 GET {{baseUrl}}/communities/me/joined
 Authorization: Bearer {{token2}}
 
-### 12. User2 Leaves Community
+### 15. User2 Leaves Community (also auto-removes from moderators if still a mod)
 DELETE {{baseUrl}}/communities/{{communityId}}/join
 Authorization: Bearer {{token2}}
 
-### 13. Creator Tries to Leave Own Community (expects 400)
+### 16. Creator Tries to Leave Own Community (expects 400)
 DELETE {{baseUrl}}/communities/{{communityId}}/join
 Authorization: Bearer {{token1}}
 
-### 14. Creator Soft-Deletes Community
+### 17. Creator Soft-Deletes Community (run AFTER steps 1-16)
 DELETE {{baseUrl}}/communities/{{communityId}}
 Authorization: Bearer {{token1}}
 
-### 15. Create Another Community (for testing posts/comments/profile)
+### 18. Create Another Community (keep active for post.rest / comment.rest / ai.rest)
 # @name createSecondCommunity
 POST {{baseUrl}}/communities
 Authorization: Bearer {{token1}}

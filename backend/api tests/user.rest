@@ -1,5 +1,12 @@
 @baseUrl = http://localhost:5000/api
 
+# ==============================================================================
+# PREREQUISITES & ORDER:
+# - Run 1 -> 2 -> 3 -> 4 -> 5 -> 6 -> 7 in order.
+# - Step 5 (Search) MUST be run BEFORE step 8 (Delete User).
+# - Step 8 deletes the user permanently (soft delete).
+# ==============================================================================
+
 ### 1. Register User
 # @name registerUser
 POST {{baseUrl}}/auth/register
@@ -14,10 +21,10 @@ Content-Type: application/json
 ###
 @userId = {{registerUser.response.body.id}}
 
-### 2. Get User by ID
+### 2. Get User by ID (run AFTER step 1)
 GET {{baseUrl}}/users/{{userId}}
 
-### 3. Login
+### 3. Login (run AFTER step 1 -> auto-fills {{token}} and {{cookie}})
 # @name loginUser
 POST {{baseUrl}}/auth/login
 Content-Type: application/json
@@ -31,18 +38,21 @@ Content-Type: application/json
 @token = {{loginUser.response.body.accessToken}}
 @cookie = {{loginUser.response.headers.Set-Cookie}}
 
-### 4. Get Logged-In User
+### 4. Get Logged-In User (run AFTER step 3)
 GET {{baseUrl}}/users/me
 Authorization: Bearer {{token}}
 
-### 5. Refresh Access Token
+### 5. Search Users by Username (run AFTER step 1, BEFORE step 8)
+GET {{baseUrl}}/users/search?q=John&limit=5
+
+### 6. Refresh Access Token (run AFTER step 3)
 POST {{baseUrl}}/auth/refresh
 Cookie: {{cookie}}
 
-### 6. Log Out
+### 7. Log Out (run AFTER step 6)
 POST {{baseUrl}}/auth/logout
 Cookie: {{cookie}}
 
-### 7. Delete User
+### 8. Delete User (RUN LAST - soft-deletes account & invalidates refresh tokens)
 DELETE {{baseUrl}}/users/me
 Authorization: Bearer {{token}}
