@@ -62,13 +62,19 @@ export default function CommunityPage() {
   const [loadingMods, setLoadingMods] = useState(false);
   const [modUsername, setModUsername] = useState("");
   const [modBusy, setModBusy] = useState(false);
+  const [modDropdownOpen, setModDropdownOpen] = useState(false);
+  const [modSearch, setModSearch] = useState({ key: "", items: [] });
 
   const filterRef = useRef(null);
+  const modBoxRef = useRef(null);
 
   useEffect(() => {
     const onPointerDown = (event) => {
       if (filterRef.current && !filterRef.current.contains(event.target)) {
         setFilterOpen(false);
+      }
+      if (modBoxRef.current && !modBoxRef.current.contains(event.target)) {
+        setModDropdownOpen(false);
       }
     };
     document.addEventListener("mousedown", onPointerDown);
@@ -98,6 +104,36 @@ export default function CommunityPage() {
     Boolean(user) &&
     Boolean(community.creator) &&
     String(idOf(community.creator)) === String(user.id);
+
+  // Debounced member search for the "Add moderator" autocomplete dropdown
+  const cleanModQuery = modUsername.trim().replace(/^u\//i, "");
+  const modSearchKey = `${knownId}:${cleanModQuery}`;
+
+  useEffect(() => {
+    if (!managingMods || !isMongoId || !modDropdownOpen) return undefined;
+    let active = true;
+    const timer = window.setTimeout(() => {
+      communitiesApi
+        .members(knownId, { q: cleanModQuery, limit: 6 })
+        .then((data) => {
+          if (active) setModSearch({ key: modSearchKey, items: asList(data) });
+        })
+        .catch(() => {
+          if (active) setModSearch({ key: modSearchKey, items: [] });
+        });
+    }, cleanModQuery ? 200 : 0);
+
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
+  }, [cleanModQuery, isMongoId, knownId, managingMods, modDropdownOpen, modSearchKey]);
+
+  const memberSuggestions = useMemo(() => {
+    if (modSearch.key !== modSearchKey) return [];
+    const modIds = new Set(moderators.map((m) => String(idOf(m))));
+    return modSearch.items.filter((m) => !modIds.has(String(idOf(m))));
+  }, [modSearch, modSearchKey, moderators]);
 
   // Sync Reactive Right Sidebar context
   useEffect(() => {
@@ -208,6 +244,7 @@ export default function CommunityPage() {
   const handleToggleMods = async () => {
     if (managingMods) {
       setManagingMods(false);
+      setModDropdownOpen(false);
       return;
     }
     setEditing(false);
@@ -236,6 +273,7 @@ export default function CommunityPage() {
       setModerators(Array.isArray(updated?.moderators) ? updated.moderators : []);
       if (updated) rememberCommunities([updated]);
       setModUsername("");
+      setModDropdownOpen(false);
       notify(`Added u/${clean} as a moderator.`);
     } catch (err) {
       notify(err?.message || "Could not add moderator.", "error");
@@ -456,7 +494,10 @@ export default function CommunityPage() {
               </p>
               <button
                 type="button"
-                onClick={() => setManagingMods(false)}
+                onClick={() => {
+                  setManagingMods(false);
+                  setModDropdownOpen(false);
+                }}
                 aria-label="Close moderators panel"
                 className="rounded-full p-1 text-ink-muted hover:bg-hover hover:text-ink"
               >
@@ -464,22 +505,78 @@ export default function CommunityPage() {
               </button>
             </div>
 
-            <form onSubmit={handleAddModerator} className="flex gap-2">
-              <input
-                type="text"
-                value={modUsername}
-                onChange={(e) => setModUsername(e.target.value)}
-                placeholder="Enter username (member of community)..."
-                className="h-9 flex-1 rounded-xl border border-line bg-elevated px-3 text-xs text-ink placeholder:text-ink-muted focus:border-reddit focus:bg-surface focus:outline-none"
-              />
-              <button
-                type="submit"
-                disabled={!modUsername.trim() || modBusy}
-                className="rounded-full bg-reddit px-4 py-1.5 text-xs font-bold text-white hover:bg-reddit-hover disabled:opacity-50"
-              >
-                Add
-              </button>
-            </form>
+            <div ref={modBoxRef} className="relative">
+              <form onSubmit={handleAddModerator} className="flex gap-2">
+                <input
+                  type="text"
+                  value={modUsername}
+                  onFocus={() => setModDropdownOpen(true)}
+                  onChange={(e) => {
+                    setModUsername(e.target.value);
+                    setModDropdownOpen(true);
+                  }}
+                  placeholder="Search member by username..."
+                  autoComplete="off"
+                  className="h-9 flex-1 rounded-xl border border-line bg-elevated px-3 text-xs text-ink placeholder:text-ink-muted focus:border-reddit focus:bg-surface focus:outline-none"
+                />
+                <button
+                  type="submit"
+                  disabled={!modUsername.trim() || modBusy}
+                  className="rounded-full bg-reddit px-4 py-1.5 text-xs font-bold text-white hover:bg-reddit-hover disabled:opacity-50"
+                >
+                  Add
+                </button>
+              </form>
+
+              {modDropdownOpen && (
+                <div className="absolute right-0 left-0 z-30 mt-1.5 overflow-hidden rounded-xl border border-line bg-surface p-1.5 shadow-pop animate-pop-in">
+                  {memberSuggestions.length > 0 ? (
+                    <ul className="max-h-52 space-y-0.5 overflow-y-auto">
+                      {memberSuggestions.map((member) => (
+                        <li key={idOf(member) || member.username}>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setModUsername(member.username);
+                              setModDropdownOpen(false);
+                            }}
+                            className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs transition-colors hover:bg-hover"
+                          >
+                            <Avatar
+                              name={member.username}
+                              src={member.avatar}
+                              color="#38b6ff"
+                              size="sm"
+                              showInitial
+                            />
+                            <div className="min-w-0 flex-1">
+                              <p className="truncate font-bold text-ink">
+                                u/{member.username}
+                              </p>
+                              {member.displayName && (
+                                <p className="truncate text-[11px] text-ink-muted">
+                                  {member.displayName}
+                                </p>
+                              )}
+                            </div>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : modSearch.key === modSearchKey ? (
+                    <p className="px-2.5 py-2 text-xs text-ink-muted">
+                      {cleanModQuery
+                        ? `No eligible members starting with "${cleanModQuery}".`
+                        : "No other members to add."}
+                    </p>
+                  ) : (
+                    <p className="px-2.5 py-2 text-xs text-ink-muted">
+                      Searching members...
+                    </p>
+                  )}
+                </div>
+              )}
+            </div>
 
             {loadingMods ? (
               <p className="text-xs text-ink-muted">Loading moderators...</p>

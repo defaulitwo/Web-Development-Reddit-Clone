@@ -3,6 +3,7 @@ import CommunityMember from "../models/CommunityMember.js";
 import { sendResponse } from "../utils/apiResponse.js";
 import { paginate } from "../utils/pagination.js";
 import User from "../models/User.js";
+import Profile from "../models/Profile.js";
 import mongoose from 'mongoose';
 
 function validCommunityId(id) {
@@ -318,4 +319,47 @@ export async function removeModerator(req, res) {
     ).populate("moderators", "username");
 
     return sendResponse(res, 200, { community: updatedCommunity }, "moderator removed successfully");
+}
+
+export async function getCommunityMembers(req, res) {
+    const { id } = req.params;
+
+    const community = await Community.findOne({ _id: id, isDeleted: false }).select("_id");
+    if (!community)
+        return sendResponse(res, 404, null, "community not found");
+
+    const memberIds = await CommunityMember.find({ community: community._id }).distinct("user");
+
+    const q = String(req.query.q || "").trim();
+    const filter = { _id: { $in: memberIds }, isDeleted: false };
+    if (q) {
+        const escaped = q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        filter.username = { $regex: `^${escaped}`, $options: "i" };
+    }
+
+    const result = await paginate(User, filter, req.query, {
+        sort: { username: 1, _id: 1 },
+        select: "_id username",
+    });
+
+    const userIds = result.items.map((u) => u._id);
+    const profiles = await Profile.find({ user: { $in: userIds } }).select("user displayName avatar");
+    const profileMap = new Map(profiles.map((p) => [String(p.user), p]));
+
+    const items = result.items.map((u) => {
+        const prof = profileMap.get(String(u._id));
+        return {
+            id: u._id,
+            username: u.username,
+            displayName: prof?.displayName || "",
+            avatar: prof?.avatar || "",
+        };
+    });
+
+    return sendResponse(
+        res,
+        200,
+        { items, pagination: result.pagination },
+        "community members retrieved successfully"
+    );
 }

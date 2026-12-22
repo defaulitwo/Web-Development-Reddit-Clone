@@ -109,6 +109,10 @@ export const communitiesApi = {
     asList(await apiRequest(`/communities${query({ limit, after })}`, { auth: false })),
   get: async (id) =>
     unwrapCommunity(await apiRequest(`/communities/${enc(id)}`, { auth: false })),
+  members: (id, { q = "", limit = 6, after } = {}) =>
+    apiRequest(`/communities/${enc(id)}/members${query({ q, limit, after })}`, {
+      auth: false,
+    }),
   listJoined: async () => asList(await apiRequest("/communities/me/joined")),
   create: async ({ name, description = "", icon = "", backgroundbanner = "" }) =>
     unwrapCommunity(

@@ -14,13 +14,7 @@ router.patch("/:id", authenticateUserRequired, validateRequest(communityIdParamS
 router.post("/:id/join", authenticateUserRequired, validateRequest(communityIdParamSchema, "params"), communityController.joinCommunity);
 router.delete("/:id/join", authenticateUserRequired, validateRequest(communityIdParamSchema, "params"), communityController.leaveCommunity);
 router.delete("/:id", authenticateUserRequired, validateRequest(communityIdParamSchema, "params"), communityController.deleteCommunity);
-router.post(
-    "/:id/moderators",
-    authenticateUserRequired,
-    validateRequest(communityIdParamSchema, "params"),
-    validateRequest(addModeratorSchema), communityController.addModerator
-);
-router.delete(
-    "/:id/moderators/:username",
-    authenticateUserRequired, validateRequest(moderatorParamSchema, "params"), communityController.removeModerator);
+router.post("/:id/moderators", authenticateUserRequired, validateRequest(communityIdParamSchema, "params"), validateRequest(addModeratorSchema), communityController.addModerator);
+router.delete("/:id/moderators/:username", authenticateUserRequired, validateRequest(moderatorParamSchema, "params"), communityController.removeModerator);
+router.get("/:id/members", authenticateUserOptional, validateRequest(communityIdParamSchema, "params"), communityController.getCommunityMembers);
 export default router;
